@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>연금저축 포트폴리오 트래커</title>
-  <meta name="description" content="실제 금액을 숨기고 가상 1,000만 원 기준으로 환산하여 비교하는 연금저축 포트폴리오 대시보드" />
+  <meta name="description" content="12.24 리밸런싱 기준 가상 1,000만 원 출발로 실시간 추적하는 연금저축 포트폴리오 대시보드" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="assets/style.css" />
@@ -19,7 +19,7 @@
           <h1>연금저축 포트폴리오 트래커</h1>
           <span class="privacy-badge" title="실제 금액, 보유 수량, 계좌번호는 저장소 및 화면에 일절 포함되지 않습니다">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            가상 1,000만 원 환산 · 실제 금액 비공개
+            12.24 리밸런싱 기준 · 가상 1,000만 원 출발
           </span>
         </div>
         <div class="meta-row">
@@ -32,10 +32,6 @@
       </div>
 
       <div class="header-controls">
-        <div class="segmented" role="group" aria-label="표시 단위 전환">
-          <button type="button" id="unitKrwBtn" class="seg-btn active" data-unit="krw">가상 1,000만 원</button>
-          <button type="button" id="unitIdxBtn" class="seg-btn" data-unit="index">지수 100pt</button>
-        </div>
         <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="테마 전환" title="라이트/다크 테마 전환">
           <span id="themeIcon">☀️</span>
         </button>
@@ -83,7 +79,7 @@
             <span id="kpiNasdaqReturn" class="num">-</span>
             <span id="kpiNasdaqDiff" class="kpi-daily">-</span>
           </div>
-          <div id="kpiNasdaqFoot" class="kpi-foot">ACE 미국나스닥100 · 최근 1년 기준</div>
+          <div id="kpiNasdaqFoot" class="kpi-foot">12.24 이후 실시간 비교군 성과</div>
         </article>
 
         <article class="kpi-card benchmark">
@@ -96,33 +92,25 @@
             <span id="kpiCdReturn" class="num">-</span>
             <span id="kpiCdDiff" class="kpi-daily">-</span>
           </div>
-          <div id="kpiCdFoot" class="kpi-foot">KODEX CD금리액티브 · 최근 1년 기준</div>
+          <div id="kpiCdFoot" class="kpi-foot">12.24 이후 실시간 비교군 성과</div>
         </article>
       </section>
 
-      <!-- Main Chart Panel -->
+      <!-- Main Live Tracking Chart Panel -->
       <section class="panel chart-panel">
         <div class="panel-header">
           <div class="panel-title-group">
-            <h2>수익률 &amp; 자산 추이 비교</h2>
-            <p id="chartSubtitle" class="panel-subtitle">70:20:10 포트폴리오 vs 나스닥100 100% vs CD금리 안전자산</p>
+            <h2>
+              실시간 자산 추이 비교
+              <span id="liveCountBadge" class="mini-count">1일</span>
+            </h2>
+            <p id="chartSubtitle" class="panel-subtitle">12.24 리밸런싱 기준 가상 1,000만 원 출발 · 평일 장중 30분 / 장 마감 16:05 KST 자동 갱신</p>
           </div>
           <div class="chart-controls">
-            <div class="segmented compact" role="group" aria-label="차트 보기 전환">
-              <button type="button" class="seg-btn active" data-view="backtest">최근 백테스트</button>
-              <button type="button" class="seg-btn" data-view="live">
-                실시간 누적 추적
-                <span id="liveCountBadge" class="mini-count">1일</span>
-              </button>
-            </div>
-            <div class="segmented compact" role="group" aria-label="계좌 방식 선택">
-              <button type="button" class="seg-btn active" data-account="stock1">계좌 1 (거치식)</button>
-              <button type="button" class="seg-btn" data-account="stock2">계좌 2 (적립식)</button>
-            </div>
-            <div id="periodControls" class="segmented compact" role="group" aria-label="기간 선택">
-              <button type="button" class="seg-btn" data-period="3m">3개월</button>
-              <button type="button" class="seg-btn" data-period="6m">6개월</button>
-              <button type="button" class="seg-btn active" data-period="1y">1년</button>
+            <div class="segmented compact" role="group" aria-label="비교 모드 선택">
+              <button type="button" class="seg-btn active" data-mode="stock1">계좌 1 (거치식) vs 비교군</button>
+              <button type="button" class="seg-btn" data-mode="stock2">계좌 2 (적립식) vs 비교군</button>
+              <button type="button" class="seg-btn" data-mode="all">전체 함께 보기</button>
             </div>
           </div>
         </div>
@@ -130,7 +118,7 @@
         <div id="liveInfoNotice" class="info-notice hidden"></div>
 
         <div class="chart-wrapper">
-          <canvas id="performanceChart" aria-label="포트폴리오 성과 비교 차트"></canvas>
+          <canvas id="performanceChart" aria-label="실시간 포트폴리오 성과 비교 차트"></canvas>
         </div>
 
         <!-- Comparison Metrics Table -->
@@ -140,9 +128,9 @@
               <tr>
                 <th>전략 / 비교군</th>
                 <th class="right">최종 평가액</th>
+                <th class="right">누적 원금</th>
                 <th class="right">누적 수익률</th>
                 <th class="right">최대낙폭 (MDD)</th>
-                <th class="right">연 변동성</th>
                 <th class="right">안전자산 대비 초과수익</th>
               </tr>
             </thead>
@@ -251,7 +239,7 @@
       <section class="panel ticker-panel" aria-label="추적 종목 시세">
         <div class="panel-header compact">
           <h3>추적 ETF 현재 시세</h3>
-          <span class="panel-subtitle">분배금 미포함 주가 기준 (평일 장중·장 마감 자동 갱신)</span>
+          <span class="panel-subtitle">평일 장중 09:05~15:35 KST 30분 간격 · 장 마감 16:05 KST 자동 갱신</span>
         </div>
         <div id="tickerGrid" class="ticker-grid"></div>
       </section>
@@ -260,7 +248,7 @@
     <footer class="site-footer">
       <p>
         <strong>프라이버시 안내:</strong>
-        이 페이지의 모든 평가액·원금·적립금은 <strong>초기 투자 원금 = 가상 1,000만 원</strong>으로 비례 환산되어 표시됩니다.
+        이 페이지의 모든 평가액·원금·적립금은 <strong>12.24 리밸런싱 기준 가상 1,000만 원 출발</strong>로 비례 환산되어 표시됩니다.
         실제 계좌번호, 증권사, 보유 금액, 보유 수량은 코드와 공개 데이터에 일절 저장되지 않습니다.
       </p>
       <p class="footer-sub">

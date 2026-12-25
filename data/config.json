@@ -3,7 +3,8 @@
     "title": "연금저축 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
     "repo": "maro-stock/Pension-tracker",
-    "anchorDate": "auto"
+    "anchorDate": "2026-12-24",
+    "anchorMonthDay": "12-24"
   },
   "etfs": {
     "367380": {
@@ -50,18 +51,23 @@
       "subtitle": "3년 주기 ISA 만기 이체 · 거치식 운용",
       "type": "lump_sum",
       "initialVirtualPrincipal": 10000000,
+      "initialWeights": {
+        "367380": 0.6791087,
+        "458730": 0.2062398,
+        "411060": 0.1146515
+      },
       "holdings": {
         "367380": {
-          "virtualShares": 253.980245,
-          "avgCost": 26140.52
+          "virtualShares": 239.671342,
+          "avgCost": 28335
         },
         "458730": {
-          "virtualShares": 148.574252,
-          "avgCost": 14685.0
+          "virtualShares": 140.20378,
+          "avgCost": 14710
         },
         "411060": {
-          "virtualShares": 55.427207,
-          "avgCost": 21271.33
+          "virtualShares": 52.304513,
+          "avgCost": 21920
         }
       },
       "dca": {
@@ -74,24 +80,29 @@
       "subtitle": "매월 정기 적립식 (비율 환산 시뮬레이션)",
       "type": "dca",
       "initialVirtualPrincipal": 10000000,
+      "initialWeights": {
+        "367380": 0.6806948,
+        "458730": 0.1943318,
+        "411060": 0.1249734
+      },
       "holdings": {
         "367380": {
-          "virtualShares": 256.217788,
-          "avgCost": 25534.27
+          "virtualShares": 240.231109,
+          "avgCost": 28335
         },
         "458730": {
-          "virtualShares": 140.900104,
-          "avgCost": 14680.0
+          "virtualShares": 132.108659,
+          "avgCost": 14710
         },
         "411060": {
-          "virtualShares": 60.807447,
-          "avgCost": 22846.75
+          "virtualShares": 57.013374,
+          "avgCost": 21920
         }
       },
       "dca": {
         "enabled": true,
         "dayOfMonth": 25,
-        "monthlyVirtualAmount": 98394,
+        "monthlyVirtualAmount": 92255,
         "allocation": {
           "367380": 0.7,
           "458730": 0.2,

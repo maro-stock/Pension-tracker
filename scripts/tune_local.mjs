@@ -61,7 +61,7 @@ function printHelp() {
 
 명령:
   init
-      내 PC에만 저장되는 기준 매수원금(stock1, stock2)을 설정합니다.
+      내 PC에만 저장되는 기준 평가액(12.24 리밸런싱 기준 stock1, stock2)을 설정합니다.
       예: node scripts/tune_local.mjs init
 
   deposit --month YYYY-MM --amount <실제입금액> [--note <메모>]
@@ -89,8 +89,8 @@ async function requireSecrets() {
 async function cmdInit(args) {
   const rl = readline.createInterface({ input, output });
   try {
-    const s1 = Number(args.stock1 || (await rl.question('계좌 1 (거치식) 기준 매수원금(원): ')).replace(/,/g, ''));
-    const s2 = Number(args.stock2 || (await rl.question('계좌 2 (적립식) 기준 매수원금(원): ')).replace(/,/g, ''));
+    const s1 = Number(args.stock1 || (await rl.question('계좌 1 (거치식) 12.24 기준 평가액(원): ')).replace(/,/g, ''));
+    const s2 = Number(args.stock2 || (await rl.question('계좌 2 (적립식) 12.24 기준 평가액(원): ')).replace(/,/g, ''));
     if (!Number.isFinite(s1) || s1 <= 0 || !Number.isFinite(s2) || s2 <= 0) {
       throw new Error('올바른 양의 숫자를 입력해 주세요.');
     }
@@ -180,13 +180,17 @@ async function cmdSync(args) {
 
     const scale = BASE_VIRTUAL_PRINCIPAL / totalRealCost;
     const newHoldings = {};
+    const newWeights = {};
     for (const code of codes) {
+      const value = inputs[code].shares * inputs[code].avgCost;
       newHoldings[code] = {
         virtualShares: round(inputs[code].shares * scale, 6),
         avgCost: round(inputs[code].avgCost, 2),
       };
+      newWeights[code] = round(value / totalRealCost, 7);
     }
 
+    config.accounts[account].initialWeights = newWeights;
     config.accounts[account].holdings = newHoldings;
     config.accounts[account].initialVirtualPrincipal = BASE_VIRTUAL_PRINCIPAL;
     await writeJson(CONFIG_PATH, config);

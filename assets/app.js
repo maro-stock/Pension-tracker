@@ -4,10 +4,7 @@
   const BASE_PRINCIPAL = 10000000;
   const state = {
     data: null,
-    unit: 'krw', // 'krw' | 'index'
-    view: 'backtest', // 'backtest' | 'live'
-    account: 'stock1', // 'stock1' | 'stock2'
-    period: '1y', // '3m' | '6m' | '1y'
+    mode: 'stock1', // 'stock1' | 'stock2' | 'all'
     theme: localStorage.getItem('pt-theme') || 'dark',
     perfChart: null,
     doughnuts: {},
@@ -61,14 +58,6 @@
     return `${man.toLocaleString('ko-KR')}만 원`;
   }
 
-  function fmtDisplayValue(valueKrw, principalKrw = BASE_PRINCIPAL) {
-    if (state.unit === 'index') {
-      const idx = principalKrw > 0 ? (valueKrw / principalKrw) * 100 : 100;
-      return `${idx.toFixed(2)}pt`;
-    }
-    return fmtKrw(valueKrw);
-  }
-
   function setSignedText(node, text, numericVal) {
     if (!node) return;
     node.textContent = text;
@@ -79,60 +68,53 @@
   function renderHeader(data) {
     const badge = el('statusBadge');
     const isLive = data.meta.dataMode === 'live';
-    badge.textContent = isLive ? '실시간 자동갱신' : '초기 미리보기 (시드 데이터)';
+    badge.textContent = isLive ? '실시간 자동갱신' : '초기 시드 미리보기';
     badge.classList.toggle('live', isLive);
     el('updatedAtText').textContent = `갱신: ${data.meta.updatedAtKst}`;
-    el('latestDateText').textContent = `시세 기준일: ${data.meta.latestTradingDate}`;
-    el('liveCountBadge').textContent = `${data.meta.livePointCount}일`;
+    el('latestDateText').textContent = `추적 시작: ${data.meta.anchorDate} · 시세 기준일: ${data.meta.latestTradingDate}`;
+    el('liveCountBadge').textContent = `${data.meta.livePointCount}거래일`;
   }
 
   function renderKpis(data) {
     const s1 = data.accounts.stock1;
     const s2 = data.accounts.stock2;
-    const bt1y = data.backtest.lumpSum['1y'].metrics;
+    const m1 = data.liveMetrics.stock1;
 
     // Stock 1
-    el('kpiStock1Value').textContent = fmtDisplayValue(s1.virtualValue, s1.virtualPrincipal);
+    el('kpiStock1Value').textContent = fmtKrw(s1.virtualValue);
     setSignedText(el('kpiStock1Return'), fmtPct(s1.simpleReturnPct), s1.simpleReturnPct);
     const s1Daily = el('kpiStock1Daily');
     s1Daily.textContent = `전일대비 ${fmtPct(s1.dailyChangePct)}`;
     s1Daily.className = `kpi-daily ${colorClass(s1.dailyChangePct)}`;
     el('kpiStock1Foot').textContent =
-      state.unit === 'index'
-        ? '초기 기준 100.00pt 대비 평가 지수'
-        : `가상 원금 ${fmtKrwMan(s1.virtualPrincipal)} · 손익 ${signPrefix(s1.virtualProfit)}${fmtKrw(s1.virtualProfit)}`;
+      `가상 원금 ${fmtKrwMan(s1.virtualPrincipal)} · 손익 ${signPrefix(s1.virtualProfit)}${fmtKrw(s1.virtualProfit)}`;
 
     // Stock 2
-    el('kpiStock2Value').textContent = fmtDisplayValue(s2.virtualValue, s2.virtualPrincipal);
+    el('kpiStock2Value').textContent = fmtKrw(s2.virtualValue);
     setSignedText(el('kpiStock2Return'), fmtPct(s2.simpleReturnPct), s2.simpleReturnPct);
     const s2Twr = el('kpiStock2Twr');
     s2Twr.textContent = `전일대비 ${fmtPct(s2.dailyChangePct)} · TWR ${fmtPct(s2.twrPct)}`;
     s2Twr.className = 'kpi-daily';
-    el('kpiStock2Foot').textContent =
-      state.unit === 'index'
-        ? '원금 기준 100.00pt · 매월 적립식'
-        : `누적 가상원금 ${fmtKrw(s2.virtualPrincipal)}`;
+    el('kpiStock2Foot').textContent = `누적 가상원금 ${fmtKrw(s2.virtualPrincipal)}`;
 
-    // Benchmark 1: Nasdaq 100 (1Y lump sum reference)
-    const nas = bt1y.nasdaq100;
-    const port1y = bt1y.portfolio;
-    el('kpiNasdaqValue').textContent = fmtDisplayValue(nas.finalValue, nas.finalPrincipal);
+    // Benchmark 1: Nasdaq 100 (12.24 onward)
+    const nas = m1.nasdaq100;
+    const port1 = m1.portfolio;
+    el('kpiNasdaqValue').textContent = fmtKrw(nas.finalValue);
     setSignedText(el('kpiNasdaqReturn'), fmtPct(nas.totalReturnPct), nas.totalReturnPct);
     const nasDiff = el('kpiNasdaqDiff');
-    const diffVsNas = port1y.totalReturnPct - nas.totalReturnPct;
-    nasDiff.textContent = `70:20:10 대비 ${fmtDiffPt(-diffVsNas)}`;
+    nasDiff.textContent = `계좌1 대비 ${fmtDiffPt(nas.totalReturnPct - port1.totalReturnPct)}`;
     nasDiff.className = 'kpi-daily';
-    el('kpiNasdaqFoot').textContent = `ACE 미국나스닥100 · 최근 1년 MDD ${nas.mddPct.toFixed(1)}%`;
+    el('kpiNasdaqFoot').textContent = `ACE 미국나스닥100 · ${data.meta.anchorDate} 이후 누적`;
 
-    // Benchmark 2: CD Rate (1Y lump sum reference)
-    const cd = bt1y.cdRate;
-    el('kpiCdValue').textContent = fmtDisplayValue(cd.finalValue, cd.finalPrincipal);
+    // Benchmark 2: CD Rate (12.24 onward)
+    const cd = m1.cdRate;
+    el('kpiCdValue').textContent = fmtKrw(cd.finalValue);
     setSignedText(el('kpiCdReturn'), fmtPct(cd.totalReturnPct), cd.totalReturnPct);
     const cdDiff = el('kpiCdDiff');
-    const excessVsCd = port1y.totalReturnPct - cd.totalReturnPct;
-    cdDiff.textContent = `70:20:10 초과수익 ${fmtDiffPt(excessVsCd)}`;
+    cdDiff.textContent = `계좌1 초과수익 ${fmtDiffPt(port1.totalReturnPct - cd.totalReturnPct)}`;
     cdDiff.className = 'kpi-daily';
-    el('kpiCdFoot').textContent = `KODEX CD금리액티브 · 최근 1년 MDD ${cd.mddPct.toFixed(1)}%`;
+    el('kpiCdFoot').textContent = `KODEX CD금리액티브 · ${data.meta.anchorDate} 이후 누적`;
   }
 
   function getActiveChartColors() {
@@ -143,7 +125,8 @@
       tooltipBg: isDark ? '#0f172a' : '#ffffff',
       tooltipText: isDark ? '#f1f5f9' : '#0f172a',
       tooltipBorder: isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.15)',
-      portfolio: '#3b82f6',
+      stock1: '#3b82f6',
+      stock2: '#10b981',
       nasdaq: '#a855f7',
       cd: isDark ? '#94a3b8' : '#64748b',
     };
@@ -152,192 +135,188 @@
   function renderMainChart(data) {
     const canvas = el('performanceChart');
     if (!canvas) return;
-    const periodControls = el('periodControls');
     const liveNotice = el('liveInfoNotice');
     const colors = getActiveChartColors();
 
-    periodControls.classList.toggle('hidden', state.view === 'live');
+    const s1Series = data.liveSeries.stock1 || [];
+    const s2Series = data.liveSeries.stock2 || [];
+    const m1 = data.liveMetrics.stock1;
+    const m2 = data.liveMetrics.stock2;
+    const anchor = data.meta.anchorDate;
 
-    let labels = [];
-    let pData = [];
-    let nData = [];
-    let cData = [];
-    let pMeta = [];
-    let nMeta = [];
-    let cMeta = [];
-    let metricsRows = [];
-
-    if (state.view === 'live') {
-      const liveArr = data.liveSeries[state.account] || [];
-      const acc = data.accounts[state.account];
-      el('chartSubtitle').textContent = `${acc.label} 실시간 누적 추적 (시작일 ${data.meta.anchorDate})`;
-
-      if (liveArr.length < 3) {
-        liveNotice.classList.remove('hidden');
-        liveNotice.innerHTML =
-          `실시간 추적은 <strong>${data.meta.anchorDate}</strong>부터 시작되었으며, 현재 <strong>${liveArr.length}개 거래일</strong>이 기록되었습니다. ` +
-          `GitHub Actions가 평일 장중/장 마감마다 자동 갱신하면 이 그래프가 계속 길어집니다. ` +
-          `과거 1년 흐름을 보시려면 <strong>최근 백테스트</strong> 탭을 선택하세요.`;
-      } else {
-        liveNotice.classList.add('hidden');
-      }
-
-      labels = liveArr.map((r) => r.date);
-      if (state.unit === 'index') {
-        pData = liveArr.map((r) => r.portfolioIndex);
-        nData = liveArr.map((r) => r.nasdaqIndex);
-        cData = liveArr.map((r) => r.cdIndex);
-      } else {
-        pData = liveArr.map((r) => r.value);
-        nData = liveArr.map((r) => r.nasdaqValue);
-        cData = liveArr.map((r) => r.cdValue);
-      }
-      pMeta = liveArr.map((r) => r.twrPct);
-      nMeta = liveArr.map((r) => Number((r.nasdaqIndex - 100).toFixed(2)));
-      cMeta = liveArr.map((r) => Number((r.cdIndex - 100).toFixed(2)));
-
-      const last = liveArr[liveArr.length - 1];
-      const pRet = last ? last.twrPct : 0;
-      const nRet = last ? Number((last.nasdaqIndex - 100).toFixed(2)) : 0;
-      const cRet = last ? Number((last.cdIndex - 100).toFixed(2)) : 0;
-
-      metricsRows = [
-        {
-          name: `${acc.label} (70:20:10)`,
-          color: colors.portfolio,
-          finalValue: last?.value || acc.virtualValue,
-          principal: last?.principal || acc.virtualPrincipal,
-          ret: last?.simpleReturnPct ?? acc.simpleReturnPct,
-          mdd: null,
-          vol: null,
-          alphaCd: pRet - cRet,
-        },
-        {
-          name: 'ACE 미국나스닥100 (100%)',
-          color: colors.nasdaq,
-          finalValue: last?.nasdaqValue || BASE_PRINCIPAL,
-          principal: last?.principal || BASE_PRINCIPAL,
-          ret: nRet,
-          mdd: null,
-          vol: null,
-          alphaCd: nRet - cRet,
-        },
-        {
-          name: 'KODEX CD금리액티브 (안전자산)',
-          color: colors.cd,
-          finalValue: last?.cdValue || BASE_PRINCIPAL,
-          principal: last?.principal || BASE_PRINCIPAL,
-          ret: cRet,
-          mdd: null,
-          vol: null,
-          alphaCd: 0,
-        },
-      ];
+    if (s1Series.length < 2) {
+      liveNotice.classList.remove('hidden');
+      liveNotice.innerHTML =
+        `<strong>${anchor}</strong> 리밸런싱 시점(가상 1,000만 원 출발)부터 실시간 추적이 시작되었습니다. ` +
+        `현재 <strong>${s1Series.length}개 거래일</strong>이 기록되었으며, ` +
+        `평일 장중(09:05~15:35 KST) 30분 간격 및 장 마감(16:05 KST)마다 자동 갱신되어 그래프가 누적됩니다.`;
     } else {
       liveNotice.classList.add('hidden');
-      const modeKey = state.account === 'stock1' ? 'lumpSum' : 'dca';
-      const modeLabel = state.account === 'stock1' ? '거치식' : '매월 적립식 (비율 환산)';
-      const bt = data.backtest[modeKey][state.period];
-      const periodText = state.period === '3m' ? '최근 3개월' : state.period === '6m' ? '최근 6개월' : '최근 1년';
-      el('chartSubtitle').textContent = `${periodText} 백테스트 · ${modeLabel} · 70:20:10 vs 나스닥100 100% vs CD금리`;
+    }
 
-      const rows = bt.series;
-      labels = rows.map((r) => r.date);
-      if (state.unit === 'index') {
-        pData = rows.map((r) => r.portfolioIndex);
-        nData = rows.map((r) => r.nasdaqIndex);
-        cData = rows.map((r) => r.cdIndex);
-      } else {
-        pData = rows.map((r) => r.portfolio);
-        nData = rows.map((r) => r.nasdaq100);
-        cData = rows.map((r) => r.cdRate);
-      }
-      pMeta = rows.map((r) => r.portfolioReturnPct);
-      nMeta = rows.map((r) => r.nasdaqReturnPct);
-      cMeta = rows.map((r) => r.cdReturnPct);
+    const labels = s1Series.map((r) => r.date);
+    const showPoints = labels.length <= 15;
+    let datasets = [];
+    let metricsRows = [];
 
-      const m = bt.metrics;
-      metricsRows = [
+    if (state.mode === 'stock1') {
+      el('chartSubtitle').textContent = `계좌 1 (거치식) vs 나스닥100 100% vs CD금리 안전자산 · ${anchor} 가상 1,000만 원 출발`;
+      datasets = [
         {
-          name: '내 포트폴리오 (70:20:10)',
-          color: colors.portfolio,
-          finalValue: m.portfolio.finalValue,
-          principal: m.portfolio.finalPrincipal,
-          ret: m.portfolio.totalReturnPct,
-          mdd: m.portfolio.mddPct,
-          vol: m.portfolio.volatilityPct,
-          alphaCd: m.portfolio.alphaVsCdPct,
+          label: '계좌 1 · 거치식 (70:20:10)',
+          data: s1Series.map((r) => r.value),
+          borderColor: colors.stock1,
+          borderWidth: 2.6,
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4.5 : 0,
+          pointHoverRadius: 6,
+          metaReturns: s1Series.map((r) => r.simpleReturnPct),
         },
         {
-          name: 'ACE 미국나스닥100 (100%)',
-          color: colors.nasdaq,
-          finalValue: m.nasdaq100.finalValue,
-          principal: m.nasdaq100.finalPrincipal,
-          ret: m.nasdaq100.totalReturnPct,
-          mdd: m.nasdaq100.mddPct,
-          vol: m.nasdaq100.volatilityPct,
-          alphaCd: m.nasdaq100.alphaVsCdPct,
+          label: 'ACE 미국나스닥100 (100%)',
+          data: s1Series.map((r) => r.nasdaqValue),
+          borderColor: colors.nasdaq,
+          borderWidth: 2.1,
+          borderDash: [4, 3],
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4 : 0,
+          pointHoverRadius: 5,
+          metaReturns: s1Series.map((r) => r.nasdaqReturnPct),
         },
         {
-          name: 'KODEX CD금리액티브 (안전자산)',
-          color: colors.cd,
-          finalValue: m.cdRate.finalValue,
-          principal: m.cdRate.finalPrincipal,
-          ret: m.cdRate.totalReturnPct,
-          mdd: m.cdRate.mddPct,
-          vol: m.cdRate.volatilityPct,
-          alphaCd: 0,
+          label: 'KODEX CD금리액티브 (안전자산)',
+          data: s1Series.map((r) => r.cdValue),
+          borderColor: colors.cd,
+          borderWidth: 2.0,
+          fill: false,
+          tension: 0.1,
+          pointRadius: showPoints ? 4 : 0,
+          pointHoverRadius: 5,
+          metaReturns: s1Series.map((r) => r.cdReturnPct),
         },
       ];
+      metricsRows = [
+        { name: '계좌 1 · 거치식 (70:20:10)', color: colors.stock1, m: m1.portfolio },
+        { name: 'ACE 미국나스닥100 (100%)', color: colors.nasdaq, m: m1.nasdaq100 },
+        { name: 'KODEX CD금리액티브 (안전자산)', color: colors.cd, m: m1.cdRate },
+      ];
+    } else if (state.mode === 'stock2') {
+      el('chartSubtitle').textContent = `계좌 2 (매월 적립식) vs 동일 적립 조건 비교군 · ${anchor} 가상 1,000만 원 출발`;
+      datasets = [
+        {
+          label: '계좌 2 · 적립식 (70:20:10)',
+          data: s2Series.map((r) => r.value),
+          borderColor: colors.stock2,
+          borderWidth: 2.6,
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4.5 : 0,
+          pointHoverRadius: 6,
+          metaReturns: s2Series.map((r) => r.simpleReturnPct),
+        },
+        {
+          label: 'ACE 미국나스닥100 (100% · 동일 적립)',
+          data: s2Series.map((r) => r.nasdaqValue),
+          borderColor: colors.nasdaq,
+          borderWidth: 2.1,
+          borderDash: [4, 3],
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4 : 0,
+          pointHoverRadius: 5,
+          metaReturns: s2Series.map((r) => r.nasdaqReturnPct),
+        },
+        {
+          label: 'KODEX CD금리액티브 (안전자산 · 동일 적립)',
+          data: s2Series.map((r) => r.cdValue),
+          borderColor: colors.cd,
+          borderWidth: 2.0,
+          fill: false,
+          tension: 0.1,
+          pointRadius: showPoints ? 4 : 0,
+          pointHoverRadius: 5,
+          metaReturns: s2Series.map((r) => r.cdReturnPct),
+        },
+      ];
+      metricsRows = [
+        { name: '계좌 2 · 적립식 (70:20:10)', color: colors.stock2, m: m2.portfolio },
+        { name: 'ACE 미국나스닥100 (동일 적립)', color: colors.nasdaq, m: m2.nasdaq100 },
+        { name: 'KODEX CD금리액티브 (동일 적립)', color: colors.cd, m: m2.cdRate },
+      ];
+    } else {
+      el('chartSubtitle').textContent = `계좌 1 · 계좌 2 · 거치식 비교군 2종 전체 비교 · ${anchor} 가상 1,000만 원 출발`;
+      datasets = [
+        {
+          label: '계좌 1 · 거치식 (70:20:10)',
+          data: s1Series.map((r) => r.value),
+          borderColor: colors.stock1,
+          borderWidth: 2.5,
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4.5 : 0,
+          pointHoverRadius: 6,
+          metaReturns: s1Series.map((r) => r.simpleReturnPct),
+        },
+        {
+          label: '계좌 2 · 적립식 (70:20:10)',
+          data: s2Series.map((r) => r.value),
+          borderColor: colors.stock2,
+          borderWidth: 2.5,
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4.5 : 0,
+          pointHoverRadius: 6,
+          metaReturns: s2Series.map((r) => r.simpleReturnPct),
+        },
+        {
+          label: 'ACE 미국나스닥100 (100% 거치식)',
+          data: s1Series.map((r) => r.nasdaqValue),
+          borderColor: colors.nasdaq,
+          borderWidth: 2.0,
+          borderDash: [4, 3],
+          fill: false,
+          tension: 0.2,
+          pointRadius: showPoints ? 4 : 0,
+          pointHoverRadius: 5,
+          metaReturns: s1Series.map((r) => r.nasdaqReturnPct),
+        },
+        {
+          label: 'KODEX CD금리액티브 (안전자산 거치식)',
+          data: s1Series.map((r) => r.cdValue),
+          borderColor: colors.cd,
+          borderWidth: 1.9,
+          fill: false,
+          tension: 0.1,
+          pointRadius: showPoints ? 4 : 0,
+          pointHoverRadius: 5,
+          metaReturns: s1Series.map((r) => r.cdReturnPct),
+        },
+      ];
+      metricsRows = [
+        { name: '계좌 1 · 거치식 (70:20:10)', color: colors.stock1, m: m1.portfolio },
+        { name: '계좌 2 · 적립식 (70:20:10)', color: colors.stock2, m: m2.portfolio },
+        { name: 'ACE 미국나스닥100 (거치식)', color: colors.nasdaq, m: m1.nasdaq100 },
+        { name: 'KODEX CD금리액티브 (거치식)', color: colors.cd, m: m1.cdRate },
+      ];
     }
+
+    const allValues = datasets.flatMap((d) => d.data);
+    const minVal = Math.min(...allValues, BASE_PRINCIPAL);
+    const maxVal = Math.max(...allValues, BASE_PRINCIPAL);
+    const yAxisExtra =
+      maxVal - minVal < 100000
+        ? { suggestedMin: Math.floor((minVal - 400000) / 100000) * 100000, suggestedMax: Math.ceil((maxVal + 400000) / 100000) * 100000 }
+        : {};
 
     if (state.perfChart) {
       state.perfChart.destroy();
     }
 
-    const showPoints = labels.length <= 10;
     state.perfChart = new Chart(canvas, {
       type: 'line',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: '내 포트폴리오 (70:20:10)',
-            data: pData,
-            borderColor: colors.portfolio,
-            backgroundColor: 'rgba(59, 130, 246, 0.10)',
-            borderWidth: 2.6,
-            fill: false,
-            tension: 0.2,
-            pointRadius: showPoints ? 4 : 0,
-            pointHoverRadius: 5,
-            metaReturns: pMeta,
-          },
-          {
-            label: 'ACE 미국나스닥100 (100%)',
-            data: nData,
-            borderColor: colors.nasdaq,
-            borderWidth: 2.1,
-            borderDash: [4, 3],
-            fill: false,
-            tension: 0.2,
-            pointRadius: showPoints ? 4 : 0,
-            pointHoverRadius: 5,
-            metaReturns: nMeta,
-          },
-          {
-            label: 'KODEX CD금리액티브 (안전자산)',
-            data: cData,
-            borderColor: colors.cd,
-            borderWidth: 2.0,
-            fill: false,
-            tension: 0.1,
-            pointRadius: showPoints ? 4 : 0,
-            pointHoverRadius: 5,
-            metaReturns: cMeta,
-          },
-        ],
-      },
+      data: { labels, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -372,9 +351,6 @@
                 const val = ctx.parsed.y;
                 const ret = ctx.dataset.metaReturns?.[ctx.dataIndex];
                 const retStr = ret != null ? ` (${fmtPct(ret)})` : '';
-                if (state.unit === 'index') {
-                  return ` ${ctx.dataset.label}: ${val.toFixed(2)}pt${retStr}`;
-                }
                 return ` ${ctx.dataset.label}: ${Math.round(val).toLocaleString('ko-KR')}원${retStr}`;
               },
             },
@@ -390,14 +366,12 @@
             },
           },
           y: {
+            ...yAxisExtra,
             grid: { color: colors.grid },
             ticks: {
               color: colors.tick,
               font: { family: 'Pretendard', size: 11 },
               callback(value) {
-                if (state.unit === 'index') {
-                  return `${Number(value).toFixed(0)}pt`;
-                }
                 return `${Math.round(Number(value) / 10000).toLocaleString('ko-KR')}만`;
               },
             },
@@ -406,40 +380,28 @@
       },
     });
 
-    // Render comparison metrics table
-    const tbody = el('metricsTableBody');
-    tbody.innerHTML = metricsRows
-      .map((row) => {
-        const valText =
-          state.unit === 'index'
-            ? `${((row.finalValue / row.principal) * 100).toFixed(2)}pt`
-            : fmtKrw(row.finalValue);
-        return `
-          <tr>
-            <td><span class="legend-dot" style="background:${row.color}"></span><strong>${row.name}</strong></td>
-            <td class="right">${valText}</td>
-            <td class="right ${colorClass(row.ret)}"><strong>${fmtPct(row.ret)}</strong></td>
-            <td class="right ${row.mdd != null ? 'neg' : 'flat'}">${row.mdd != null ? `${row.mdd.toFixed(2)}%` : '누적중'}</td>
-            <td class="right flat">${row.vol != null ? `${row.vol.toFixed(2)}%` : '누적중'}</td>
-            <td class="right ${colorClass(row.alphaCd)}">${fmtDiffPt(row.alphaCd)}</td>
-          </tr>
-        `;
-      })
+    el('metricsTableBody').innerHTML = metricsRows
+      .map(({ name, color, m }) => `
+        <tr>
+          <td><span class="legend-dot" style="background:${color}"></span><strong>${name}</strong></td>
+          <td class="right">${fmtKrw(m.finalValue)}</td>
+          <td class="right flat">${fmtKrw(m.finalPrincipal)}</td>
+          <td class="right ${colorClass(m.totalReturnPct)}"><strong>${fmtPct(m.totalReturnPct)}</strong></td>
+          <td class="right ${m.mddPct != null ? 'neg' : 'flat'}">${m.mddPct != null ? `${m.mddPct.toFixed(2)}%` : '누적중'}</td>
+          <td class="right ${colorClass(m.alphaVsCdPct)}">${fmtDiffPt(m.alphaVsCdPct)}</td>
+        </tr>
+      `)
       .join('');
   }
 
   function renderAccountDetail(acc, ids) {
-    el(ids.summaryVal).textContent = fmtDisplayValue(acc.virtualValue, acc.virtualPrincipal);
+    el(ids.summaryVal).textContent = fmtKrw(acc.virtualValue);
     setSignedText(el(ids.summaryRet), fmtPct(acc.simpleReturnPct), acc.simpleReturnPct);
 
     if (ids.dcaPrincipal) {
-      el(ids.dcaPrincipal).textContent =
-        state.unit === 'index'
-          ? `원금 기준 100.00pt · TWR ${fmtPct(acc.twrPct)}`
-          : `누적 가상원금 ${fmtKrw(acc.virtualPrincipal)}`;
+      el(ids.dcaPrincipal).textContent = `누적 가상원금 ${fmtKrw(acc.virtualPrincipal)}`;
     }
 
-    // Doughnut Chart
     const canvas = el(ids.doughnut);
     if (state.doughnuts[acc.id]) {
       state.doughnuts[acc.id].destroy();
@@ -481,7 +443,6 @@
       },
     });
 
-    // Target vs Current drift bars
     el(ids.driftBars).innerHTML = acc.holdings
       .map((h) => {
         const barWidth = Math.min(100, Math.max(2, h.weightPct));
@@ -499,7 +460,7 @@
                 <span class="${colorClass(h.driftPct)}">(${fmtDiffPt(h.driftPct, 1)})</span>
               </span>
             </div>
-            <div class="bar-track" title="검은/흰 눈금선이 목표 비중(${h.targetWeightPct}%)입니다">
+            <div class="bar-track" title="눈금선이 목표 비중(${h.targetWeightPct}%)입니다">
               <div class="bar-fill" style="width:${barWidth}%; background:${h.color}"></div>
               <div class="bar-target-mark" style="left:${targetPos}%"></div>
             </div>
@@ -508,32 +469,24 @@
       })
       .join('');
 
-    // Holdings Table
     el(ids.holdings).innerHTML = acc.holdings
-      .map((h) => {
-        const valText =
-          state.unit === 'index'
-            ? `${((h.virtualValue / acc.virtualPrincipal) * 100).toFixed(2)}pt`
-            : fmtKrw(h.virtualValue);
-        return `
-          <tr>
-            <td>
-              <span class="etf-cell-name">${h.name}</span>
-              <span class="etf-cell-code">${h.code} · 전일 ${fmtPct(h.dailyChangePct)}</span>
-            </td>
-            <td class="right">${h.price.toLocaleString('ko-KR')}원</td>
-            <td class="right">
-              <strong>${h.weightPct.toFixed(1)}%</strong>
-              <span class="etf-cell-code">(${h.targetWeightPct.toFixed(0)}%)</span>
-            </td>
-            <td class="right">${valText}</td>
-            <td class="right ${colorClass(h.returnPct)}"><strong>${fmtPct(h.returnPct)}</strong></td>
-          </tr>
-        `;
-      })
+      .map((h) => `
+        <tr>
+          <td>
+            <span class="etf-cell-name">${h.name}</span>
+            <span class="etf-cell-code">${h.code} · 전일 ${fmtPct(h.dailyChangePct)}</span>
+          </td>
+          <td class="right">${h.price.toLocaleString('ko-KR')}원</td>
+          <td class="right">
+            <strong>${h.weightPct.toFixed(1)}%</strong>
+            <span class="etf-cell-code">(${h.targetWeightPct.toFixed(0)}%)</span>
+          </td>
+          <td class="right">${fmtKrw(h.virtualValue)}</td>
+          <td class="right ${colorClass(h.returnPct)}"><strong>${fmtPct(h.returnPct)}</strong></td>
+        </tr>
+      `)
       .join('');
 
-    // Recent applied events (if any)
     const eventBox = el(ids.events);
     if (acc.appliedEvents && acc.appliedEvents.length > 0) {
       eventBox.classList.remove('hidden');
@@ -544,9 +497,7 @@
             .map((ev) => {
               const amtStr =
                 ev.virtualAmount > 0
-                  ? state.unit === 'index'
-                    ? `+${((ev.virtualAmount / BASE_PRINCIPAL) * 100).toFixed(2)}pt`
-                    : `+${ev.virtualAmount.toLocaleString('ko-KR')}원`
+                  ? `+${ev.virtualAmount.toLocaleString('ko-KR')}원`
                   : '비중 재조정';
               return `
                 <div class="event-item">
@@ -609,34 +560,10 @@
   }
 
   function bindControls() {
-    document.querySelectorAll('[data-unit]').forEach((btn) => {
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.unit = btn.dataset.unit;
-        document.querySelectorAll('[data-unit]').forEach((b) => b.classList.toggle('active', b === btn));
-        renderAll();
-      });
-    });
-
-    document.querySelectorAll('[data-view]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.view = btn.dataset.view;
-        document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b === btn));
-        renderMainChart(state.data);
-      });
-    });
-
-    document.querySelectorAll('[data-account]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.account = btn.dataset.account;
-        document.querySelectorAll('[data-account]').forEach((b) => b.classList.toggle('active', b === btn));
-        renderMainChart(state.data);
-      });
-    });
-
-    document.querySelectorAll('[data-period]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.period = btn.dataset.period;
-        document.querySelectorAll('[data-period]').forEach((b) => b.classList.toggle('active', b === btn));
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b === btn));
         renderMainChart(state.data);
       });
     });
@@ -657,11 +584,6 @@
         throw new Error(`HTTP ${res.status}`);
       }
       state.data = await res.json();
-      // Auto-select backtest when live tracking has fewer than 3 days
-      state.view = state.data.meta.livePointCount >= 3 ? 'live' : 'backtest';
-      document.querySelectorAll('[data-view]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.view === state.view);
-      });
       renderAll();
     } catch (err) {
       const banner = el('errorBanner');

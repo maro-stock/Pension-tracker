@@ -96,7 +96,7 @@ async function fetchNaverSeries(code) {
   const rows = [...byDate.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([date, close]) => ({ date, close }));
-  if (rows.length < 10) {
+  if (rows.length < 5) {
     throw new Error(`Naver insufficient rows (${rows.length}) for ${code}`);
   }
   return { source: 'naver', rows };
@@ -129,7 +129,7 @@ async function fetchYahooSeries(code) {
   const rows = [...byDate.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([date, close]) => ({ date, close }));
-  if (rows.length < 10) {
+  if (rows.length < 5) {
     throw new Error(`Yahoo insufficient rows (${rows.length}) for ${code}`);
   }
   return { source: 'yahoo', rows };
@@ -149,7 +149,7 @@ async function fetchSeriesWithFallback(code) {
   }
 }
 
-function generateTradingDays(endDateStr, count = 260) {
+function generateTradingDays(endDateStr, count = 5) {
   const dates = [];
   const cursor = new Date(`${endDateStr}T12:00:00Z`);
   while (dates.length < count) {
@@ -163,45 +163,26 @@ function generateTradingDays(endDateStr, count = 260) {
 }
 
 function buildOfflineSeedSeries(config) {
-  const endDate = '2026-12-24';
-  const dates = generateTradingDays(endDate, 260);
-  const profiles = {
-    '367380': { target: config.etfs['367380'].seedPrice, annualDrift: 0.19, vol: 0.0115, phase: 0.4 },
-    '458730': { target: config.etfs['458730'].seedPrice, annualDrift: 0.075, vol: 0.0068, phase: 1.7 },
-    '411060': { target: config.etfs['411060'].seedPrice, annualDrift: 0.145, vol: 0.0082, phase: 2.9 },
-    '459580': { target: config.benchmarks.cdRate.seedPrice, annualDrift: 0.031, vol: 0.0001, phase: 0.1 },
+  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(config.meta.anchorDate || '')
+    ? config.meta.anchorDate
+    : '2026-12-24';
+  const dates = generateTradingDays(endDate, 5);
+  const targets = {
+    '367380': config.etfs['367380'].seedPrice,
+    '458730': config.etfs['458730'].seedPrice,
+    '411060': config.etfs['411060'].seedPrice,
+    '459580': config.benchmarks.cdRate.seedPrice,
   };
+  const stepFactors = [0.996, 0.9985, 0.999, 0.9995, 1.0];
 
   const seriesMap = {};
   for (const code of ALL_CODES) {
-    const p = profiles[code];
-    const n = dates.length;
-    const rawValues = new Array(n);
-    rawValues[0] = 100;
-    const dailyDrift = p.annualDrift / 252;
-
-    for (let i = 1; i < n; i++) {
-      let shock = 0;
-      if (code === '459580') {
-        shock = 0;
-      } else {
-        const wave1 = Math.sin(i * 0.11 + p.phase) * 0.55;
-        const wave2 = Math.cos(i * 0.27 + p.phase * 1.9) * 0.35;
-        const wave3 = Math.sin(i * 0.63 + p.phase * 0.7) * 0.42;
-        const dip = (i > 68 && i < 86 && code === '367380') ? -0.45 : (i > 165 && i < 180 && code === '367380') ? -0.35 : 0;
-        const goldOffset = (i > 68 && i < 86 && code === '411060') ? 0.32 : 0;
-        shock = (wave1 + wave2 + wave3 + dip + goldOffset) * p.vol;
-      }
-      rawValues[i] = rawValues[i - 1] * (1 + dailyDrift + shock);
-    }
-
-    const scale = p.target / rawValues[n - 1];
+    const target = targets[code];
     seriesMap[code] = dates.map((date, idx) => ({
       date,
-      close: idx === n - 1 ? p.target : round(rawValues[idx] * scale, 0),
+      close: idx === dates.length - 1 ? target : round(target * stepFactors[idx], 0),
     }));
   }
-
   return seriesMap;
 }
 
@@ -241,6 +222,39 @@ function alignPriceTable(seriesMap) {
   return aligned;
 }
 
+function snapToTradingDayOnOrBefore(alignedRows, targetDate) {
+  let matched = null;
+  for (const row of alignedRows) {
+    if (row.date <= targetDate) {
+      matched = row.date;
+    } else {
+      break;
+    }
+  }
+  return matched || alignedRows[0].date;
+}
+
+function resolveAnchorDate(config, prevState, alignedRows) {
+  const latestDate = alignedRows[alignedRows.length - 1].date;
+  const configuredDate = config.meta.anchorDate;
+
+  if (configuredDate && /^\d{4}-\d{2}-\d{2}$/.test(configuredDate) && configuredDate <= latestDate) {
+    return snapToTradingDayOnOrBefore(alignedRows, configuredDate);
+  }
+
+  if (prevState?.dataMode === 'live' && prevState?.anchorDate && prevState.anchorDate <= latestDate) {
+    return snapToTradingDayOnOrBefore(alignedRows, prevState.anchorDate);
+  }
+
+  const md = /^\d{2}-\d{2}$/.test(config.meta.anchorMonthDay || '') ? config.meta.anchorMonthDay : '12-24';
+  const latestYear = Number(latestDate.slice(0, 4));
+  let candidate = `${latestYear}-${md}`;
+  if (candidate > latestDate) {
+    candidate = `${latestYear - 1}-${md}`;
+  }
+  return snapToTradingDayOnOrBefore(alignedRows, candidate);
+}
+
 function cloneHoldings(holdings) {
   const copy = {};
   for (const [code, h] of Object.entries(holdings)) {
@@ -250,6 +264,23 @@ function cloneHoldings(holdings) {
     };
   }
   return copy;
+}
+
+function initializeHoldingsForAnchor(accountCfg, anchorPrices) {
+  const principal = Number(accountCfg.initialVirtualPrincipal || 10000000);
+  if (accountCfg.initialWeights && typeof accountCfg.initialWeights === 'object') {
+    const holdings = {};
+    for (const code of PORTFOLIO_CODES) {
+      const weight = Number(accountCfg.initialWeights[code] || 0);
+      const price = anchorPrices[code];
+      holdings[code] = {
+        virtualShares: price > 0 ? (principal * weight) / price : 0,
+        avgCost: price,
+      };
+    }
+    return holdings;
+  }
+  return cloneHoldings(accountCfg.holdings);
 }
 
 function computeHoldingsValue(holdings, prices) {
@@ -321,24 +352,84 @@ function buildDcaScheduleMap(rows, startIndex, dayOfMonth, monthlyDefaultAmount,
   return schedule;
 }
 
+function computeRiskMetrics(values, principals, dates) {
+  if (!values.length) {
+    return {
+      finalValue: 0,
+      finalPrincipal: 0,
+      totalReturnPct: 0,
+      twrPct: 0,
+      mddPct: null,
+      volatilityPct: null,
+      startDate: null,
+      endDate: null,
+    };
+  }
+
+  const dailyReturns = [];
+  let peakIndex = 1.0;
+  let maxDrawdown = 0;
+  let twr = 1.0;
+
+  for (let i = 1; i < values.length; i++) {
+    const cashFlow = principals[i] - principals[i - 1];
+    const prev = values[i - 1];
+    if (prev > 0) {
+      const r = (values[i] - cashFlow) / prev - 1;
+      dailyReturns.push(r);
+      twr *= 1 + r;
+      if (twr > peakIndex) peakIndex = twr;
+      const dd = (twr - peakIndex) / peakIndex;
+      if (dd < maxDrawdown) maxDrawdown = dd;
+    }
+  }
+
+  let volatilityPct = null;
+  let mddPct = null;
+  if (dailyReturns.length >= 1) {
+    mddPct = round(maxDrawdown * 100, 2);
+  }
+  if (dailyReturns.length >= 2) {
+    const mean = dailyReturns.reduce((a, b) => a + b, 0) / dailyReturns.length;
+    const variance =
+      dailyReturns.reduce((acc, r) => acc + (r - mean) ** 2, 0) / (dailyReturns.length - 1);
+    volatilityPct = round(Math.sqrt(variance) * Math.sqrt(252) * 100, 2);
+  }
+
+  const finalValue = values[values.length - 1];
+  const finalPrincipal = principals[principals.length - 1];
+  const totalReturnPct = finalPrincipal > 0 ? ((finalValue - finalPrincipal) / finalPrincipal) * 100 : 0;
+
+  return {
+    finalValue: round(finalValue, 0),
+    finalPrincipal: round(finalPrincipal, 0),
+    totalReturnPct: round(totalReturnPct, 2),
+    twrPct: round((twr - 1) * 100, 2),
+    mddPct,
+    volatilityPct,
+    startDate: dates[0],
+    endDate: dates[dates.length - 1],
+  };
+}
+
 function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
   let startIdx = rows.findIndex((r) => r.date >= anchorDate);
   if (startIdx < 0) startIdx = rows.length - 1;
   const trackingRows = rows.slice(startIdx);
 
-  const holdings = cloneHoldings(accountCfg.holdings);
+  const holdings = initializeHoldingsForAnchor(accountCfg, trackingRows[0].prices);
+  const initialPrincipal = Number(accountCfg.initialVirtualPrincipal || 10000000);
+  const anchorValue = computeHoldingsValue(holdings, trackingRows[0].prices);
   const nasdaqPrice0 = trackingRows[0].prices['367380'];
   const cdPrice0 = trackingRows[0].prices['459580'];
 
-  // Fair benchmark sizing: start benchmarks with the same initial virtual value as the account on anchorDate
-  const anchorPortfolioValue = computeHoldingsValue(holdings, trackingRows[0].prices);
-  let nasdaqShares = anchorPortfolioValue / nasdaqPrice0;
-  let cdShares = anchorPortfolioValue / cdPrice0;
+  // All strategies start from the exact same virtual 10,000,000 KRW line on anchorDate
+  let nasdaqShares = anchorValue / nasdaqPrice0;
+  let cdShares = anchorValue / cdPrice0;
 
-  let principal = Number(accountCfg.initialVirtualPrincipal);
-  let benchPrincipal = anchorPortfolioValue;
+  let principal = initialPrincipal;
   let twrFactor = 1.0;
-  let prevValue = anchorPortfolioValue;
+  let prevValue = anchorValue;
 
   const dcaSchedule = accountCfg.dca?.enabled
     ? buildDcaScheduleMap(
@@ -366,7 +457,6 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
     const row = trackingRows[i];
     let cashFlow = 0;
 
-    // Monthly DCA execution
     const dcaEvent = dcaSchedule.get(row.date);
     if (dcaEvent) {
       const alloc = accountCfg.dca.allocation || targetWeights;
@@ -374,7 +464,6 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
       nasdaqShares += dcaEvent.amount / row.prices['367380'];
       cdShares += dcaEvent.amount / row.prices['459580'];
       principal += dcaEvent.amount;
-      benchPrincipal += dcaEvent.amount;
       cashFlow += dcaEvent.amount;
       appliedEvents.push({
         date: row.date,
@@ -384,7 +473,6 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
       });
     }
 
-    // Explicit transactions on or before latest date
     const txs = txByDate.get(row.date) || [];
     for (const tx of txs) {
       if (tx.type === 'deposit') {
@@ -395,7 +483,6 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
           nasdaqShares += amt / row.prices['367380'];
           cdShares += amt / row.prices['459580'];
           principal += amt;
-          benchPrincipal += amt;
           cashFlow += amt;
           appliedEvents.push({
             date: row.date,
@@ -429,12 +516,10 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
     prevValue = value;
 
     const simpleReturnPct = principal > 0 ? ((value - principal) / principal) * 100 : 0;
+    const nasdaqReturnPct = principal > 0 ? ((nasdaqValue - principal) / principal) * 100 : 0;
+    const cdReturnPct = principal > 0 ? ((cdValue - principal) / principal) * 100 : 0;
     const twrPct = (twrFactor - 1) * 100;
-    const nasdaqIndex = anchorPortfolioValue > 0 ? (nasdaqValue / benchPrincipal) * 100 : 100;
-    const cdIndex = anchorPortfolioValue > 0 ? (cdValue / benchPrincipal) * 100 : 100;
-    const portfolioBenchIndex = benchPrincipal > 0 ? (value / benchPrincipal) * 100 : 100;
 
-    // For clean comparison on the live chart, normalize benchmarks to the account's starting basis
     series.push({
       date: row.date,
       value: round(value, 0),
@@ -443,14 +528,37 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
       twrPct: round(twrPct, 2),
       dailyChangePct: round(dailyChangePct, 2),
       nasdaqValue: round(nasdaqValue, 0),
+      nasdaqReturnPct: round(nasdaqReturnPct, 2),
       cdValue: round(cdValue, 0),
-      portfolioIndex: round(portfolioBenchIndex, 2),
-      nasdaqIndex: round(nasdaqIndex, 2),
-      cdIndex: round(cdIndex, 2),
+      cdReturnPct: round(cdReturnPct, 2),
     });
   }
 
-  return { holdings, principal, series, appliedEvents };
+  const dates = series.map((s) => s.date);
+  const principals = series.map((s) => s.principal);
+  const portMetrics = computeRiskMetrics(series.map((s) => s.value), principals, dates);
+  const nasdaqMetrics = computeRiskMetrics(series.map((s) => s.nasdaqValue), principals, dates);
+  const cdMetrics = computeRiskMetrics(series.map((s) => s.cdValue), principals, dates);
+
+  const metrics = {
+    portfolio: {
+      ...portMetrics,
+      alphaVsNasdaqPct: round(portMetrics.totalReturnPct - nasdaqMetrics.totalReturnPct, 2),
+      alphaVsCdPct: round(portMetrics.totalReturnPct - cdMetrics.totalReturnPct, 2),
+    },
+    nasdaq100: {
+      ...nasdaqMetrics,
+      alphaVsNasdaqPct: 0,
+      alphaVsCdPct: round(nasdaqMetrics.totalReturnPct - cdMetrics.totalReturnPct, 2),
+    },
+    cdRate: {
+      ...cdMetrics,
+      alphaVsNasdaqPct: round(cdMetrics.totalReturnPct - nasdaqMetrics.totalReturnPct, 2),
+      alphaVsCdPct: 0,
+    },
+  };
+
+  return { holdings, principal, series, appliedEvents, metrics };
 }
 
 function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices) {
@@ -498,145 +606,6 @@ function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices) {
     totalReturnPct: totalCost > 0 ? round(((totalValue - totalCost) / totalCost) * 100, 2) : 0,
     items: rows,
   };
-}
-
-function computeRiskMetrics(values, principals, dates) {
-  if (!values.length) {
-    return {
-      finalValue: 0,
-      finalPrincipal: 0,
-      totalReturnPct: 0,
-      mddPct: 0,
-      volatilityPct: 0,
-      startDate: null,
-      endDate: null,
-    };
-  }
-
-  const dailyReturns = [];
-  let peakIndex = 1.0;
-  let maxDrawdown = 0;
-  let twr = 1.0;
-
-  for (let i = 1; i < values.length; i++) {
-    const cashFlow = principals[i] - principals[i - 1];
-    const prev = values[i - 1];
-    if (prev > 0) {
-      const r = (values[i] - cashFlow) / prev - 1;
-      dailyReturns.push(r);
-      twr *= 1 + r;
-      if (twr > peakIndex) peakIndex = twr;
-      const dd = (twr - peakIndex) / peakIndex;
-      if (dd < maxDrawdown) maxDrawdown = dd;
-    }
-  }
-
-  let vol = 0;
-  if (dailyReturns.length > 1) {
-    const mean = dailyReturns.reduce((a, b) => a + b, 0) / dailyReturns.length;
-    const variance =
-      dailyReturns.reduce((acc, r) => acc + (r - mean) ** 2, 0) / (dailyReturns.length - 1);
-    vol = Math.sqrt(variance) * Math.sqrt(252) * 100;
-  }
-
-  const finalValue = values[values.length - 1];
-  const finalPrincipal = principals[principals.length - 1];
-  const totalReturnPct = finalPrincipal > 0 ? ((finalValue - finalPrincipal) / finalPrincipal) * 100 : 0;
-
-  return {
-    finalValue: round(finalValue, 0),
-    finalPrincipal: round(finalPrincipal, 0),
-    totalReturnPct: round(totalReturnPct, 2),
-    twrPct: round((twr - 1) * 100, 2),
-    mddPct: round(maxDrawdown * 100, 2),
-    volatilityPct: round(vol, 2),
-    startDate: dates[0],
-    endDate: dates[dates.length - 1],
-  };
-}
-
-function simulateBacktest(rows, basePrincipal, targetWeights, dcaCfg = null) {
-  if (rows.length < 2) return null;
-  const p0 = rows[0].prices;
-
-  const portHoldings = {};
-  for (const [code, w] of Object.entries(targetWeights)) {
-    portHoldings[code] = { virtualShares: (basePrincipal * w) / p0[code], avgCost: p0[code] };
-  }
-  let nasdaqShares = basePrincipal / p0['367380'];
-  let cdShares = basePrincipal / p0['459580'];
-  let principal = basePrincipal;
-
-  const dcaSchedule = dcaCfg?.enabled
-    ? buildDcaScheduleMap(rows, 0, dcaCfg.dayOfMonth || 25, dcaCfg.monthlyVirtualAmount || 0, {}, true)
-    : new Map();
-
-  const series = [];
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    const dcaEvent = dcaSchedule.get(row.date);
-    if (dcaEvent) {
-      buyByAllocation(portHoldings, dcaEvent.amount, targetWeights, row.prices);
-      nasdaqShares += dcaEvent.amount / row.prices['367380'];
-      cdShares += dcaEvent.amount / row.prices['459580'];
-      principal += dcaEvent.amount;
-    }
-
-    const pVal = computeHoldingsValue(portHoldings, row.prices);
-    const nVal = nasdaqShares * row.prices['367380'];
-    const cVal = cdShares * row.prices['459580'];
-
-    series.push({
-      date: row.date,
-      principal: round(principal, 0),
-      portfolio: round(pVal, 0),
-      nasdaq100: round(nVal, 0),
-      cdRate: round(cVal, 0),
-      portfolioReturnPct: round(((pVal - principal) / principal) * 100, 2),
-      nasdaqReturnPct: round(((nVal - principal) / principal) * 100, 2),
-      cdReturnPct: round(((cVal - principal) / principal) * 100, 2),
-      portfolioIndex: round((pVal / principal) * 100, 2),
-      nasdaqIndex: round((nVal / principal) * 100, 2),
-      cdIndex: round((cVal / principal) * 100, 2),
-    });
-  }
-
-  const dates = series.map((s) => s.date);
-  const principals = series.map((s) => s.principal);
-  const portMetrics = computeRiskMetrics(series.map((s) => s.portfolio), principals, dates);
-  const nasdaqMetrics = computeRiskMetrics(series.map((s) => s.nasdaq100), principals, dates);
-  const cdMetrics = computeRiskMetrics(series.map((s) => s.cdRate), principals, dates);
-
-  return {
-    series,
-    metrics: {
-      portfolio: {
-        ...portMetrics,
-        alphaVsNasdaqPct: round(portMetrics.totalReturnPct - nasdaqMetrics.totalReturnPct, 2),
-        alphaVsCdPct: round(portMetrics.totalReturnPct - cdMetrics.totalReturnPct, 2),
-      },
-      nasdaq100: {
-        ...nasdaqMetrics,
-        alphaVsNasdaqPct: 0,
-        alphaVsCdPct: round(nasdaqMetrics.totalReturnPct - cdMetrics.totalReturnPct, 2),
-      },
-      cdRate: {
-        ...cdMetrics,
-        alphaVsNasdaqPct: round(cdMetrics.totalReturnPct - nasdaqMetrics.totalReturnPct, 2),
-        alphaVsCdPct: 0,
-      },
-    },
-  };
-}
-
-function sliceRowsByMonths(rows, months) {
-  if (!rows.length) return [];
-  const latestDate = rows[rows.length - 1].date;
-  const d = new Date(`${latestDate}T12:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() - months);
-  const cutoff = d.toISOString().slice(0, 10);
-  const sliced = rows.filter((r) => r.date >= cutoff);
-  return sliced.length >= 2 ? sliced : rows;
 }
 
 async function main() {
@@ -694,20 +663,8 @@ async function main() {
 
   const latestRow = alignedRows[alignedRows.length - 1];
   const prevRow = alignedRows[alignedRows.length - 2];
+  const anchorDate = resolveAnchorDate(config, prevState, alignedRows);
 
-  // Determine live anchorDate
-  let anchorDate = config.meta.anchorDate;
-  if (!anchorDate || anchorDate === 'auto') {
-    if (dataMode === 'live') {
-      anchorDate = prevState?.dataMode === 'live' && prevState?.anchorDate
-        ? prevState.anchorDate
-        : latestRow.date;
-    } else {
-      anchorDate = latestRow.date;
-    }
-  }
-
-  // Persist live anchor date only when running live
   if (dataMode === 'live') {
     await fs.writeFile(
       LIVE_STATE_PATH,
@@ -749,23 +706,9 @@ async function main() {
     };
   }
 
-  // Backtest periods: 3M, 6M, 1Y for both Lump Sum (stock1) and DCA (stock2)
-  const backtest = {
-    lumpSum: {
-      '3m': simulateBacktest(sliceRowsByMonths(alignedRows, 3), basePrincipal, targetWeights, null),
-      '6m': simulateBacktest(sliceRowsByMonths(alignedRows, 6), basePrincipal, targetWeights, null),
-      '1y': simulateBacktest(sliceRowsByMonths(alignedRows, 12), basePrincipal, targetWeights, null),
-    },
-    dca: {
-      '3m': simulateBacktest(sliceRowsByMonths(alignedRows, 3), basePrincipal, targetWeights, config.accounts.stock2.dca),
-      '6m': simulateBacktest(sliceRowsByMonths(alignedRows, 6), basePrincipal, targetWeights, config.accounts.stock2.dca),
-      '1y': simulateBacktest(sliceRowsByMonths(alignedRows, 12), basePrincipal, targetWeights, config.accounts.stock2.dca),
-    },
-  };
-
-  // Keep dailyChangePct on account level accurately aligned with holdings daily moves
-  const stock1PrevEval = computeHoldingsValue(stock1Live.holdings, prevRow.prices);
-  const stock2PrevEval = computeHoldingsValue(stock2Live.holdings, prevRow.prices);
+  // On anchor day itself (1 live point), show 0.00% daily change relative to starting line
+  const stock1DailyChangePct = stock1Live.series.length > 1 ? stock1Last.dailyChangePct : 0;
+  const stock2DailyChangePct = stock2Live.series.length > 1 ? stock2Last.dailyChangePct : 0;
 
   const dashboard = {
     meta: {
@@ -791,7 +734,7 @@ async function main() {
         virtualProfit: round(stock1Snapshot.totalValue - stock1Live.principal, 0),
         simpleReturnPct: round(((stock1Snapshot.totalValue - stock1Live.principal) / stock1Live.principal) * 100, 2),
         twrPct: stock1Last.twrPct,
-        dailyChangePct: stock1PrevEval > 0 ? round(((stock1Snapshot.totalValue - stock1PrevEval) / stock1PrevEval) * 100, 2) : 0,
+        dailyChangePct: stock1DailyChangePct,
         dca: { enabled: false },
         holdings: stock1Snapshot.items,
         appliedEvents: stock1Live.appliedEvents.slice(-6).reverse(),
@@ -806,7 +749,7 @@ async function main() {
         virtualProfit: round(stock2Snapshot.totalValue - stock2Live.principal, 0),
         simpleReturnPct: round(((stock2Snapshot.totalValue - stock2Live.principal) / stock2Live.principal) * 100, 2),
         twrPct: stock2Last.twrPct,
-        dailyChangePct: stock2PrevEval > 0 ? round(((stock2Snapshot.totalValue - stock2PrevEval) / stock2PrevEval) * 100, 2) : 0,
+        dailyChangePct: stock2DailyChangePct,
         dca: {
           enabled: true,
           dayOfMonth: config.accounts.stock2.dca.dayOfMonth,
@@ -822,12 +765,15 @@ async function main() {
       stock1: stock1Live.series,
       stock2: stock2Live.series,
     },
-    backtest,
+    liveMetrics: {
+      stock1: stock1Live.metrics,
+      stock2: stock2Live.metrics,
+    },
   };
 
   await fs.writeFile(DASHBOARD_PATH, JSON.stringify(dashboard, null, 2) + '\n', 'utf8');
   console.log(`Generated ${DASHBOARD_PATH}`);
-  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}`);
+  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, points=${stock1Live.series.length}`);
   console.log(
     `  stock1: value=${dashboard.accounts.stock1.virtualValue.toLocaleString()} (${dashboard.accounts.stock1.simpleReturnPct}%)`
   );
