@@ -80,11 +80,14 @@
     const s2 = data.accounts.stock2;
     const m1 = data.liveMetrics.stock1;
 
+    const isFirstDay = data.meta.livePointCount === 1;
+    const dailyLabelPrefix = isFirstDay ? '당일(시가→종가)' : '전일대비';
+
     // Stock 1
     el('kpiStock1Value').textContent = fmtKrw(s1.virtualValue);
     setSignedText(el('kpiStock1Return'), fmtPct(s1.simpleReturnPct), s1.simpleReturnPct);
     const s1Daily = el('kpiStock1Daily');
-    s1Daily.textContent = `전일대비 ${fmtPct(s1.dailyChangePct)}`;
+    s1Daily.textContent = `${dailyLabelPrefix} ${fmtPct(s1.dailyChangePct)}`;
     s1Daily.className = `kpi-daily ${colorClass(s1.dailyChangePct)}`;
     el('kpiStock1Foot').textContent =
       `가상 원금 ${fmtKrwMan(s1.virtualPrincipal)} · 손익 ${signPrefix(s1.virtualProfit)}${fmtKrw(s1.virtualProfit)}`;
@@ -93,7 +96,7 @@
     el('kpiStock2Value').textContent = fmtKrw(s2.virtualValue);
     setSignedText(el('kpiStock2Return'), fmtPct(s2.simpleReturnPct), s2.simpleReturnPct);
     const s2Twr = el('kpiStock2Twr');
-    s2Twr.textContent = `전일대비 ${fmtPct(s2.dailyChangePct)} · TWR ${fmtPct(s2.twrPct)}`;
+    s2Twr.textContent = `${dailyLabelPrefix} ${fmtPct(s2.dailyChangePct)} · TWR ${fmtPct(s2.twrPct)}`;
     s2Twr.className = 'kpi-daily';
     el('kpiStock2Foot').textContent = `누적 가상원금 ${fmtKrw(s2.virtualPrincipal)}`;
 
@@ -144,12 +147,11 @@
     const m2 = data.liveMetrics.stock2;
     const anchor = data.meta.anchorDate;
 
-    if (s1Series.length < 2) {
+    if (data.meta.livePointCount < 2) {
       liveNotice.classList.remove('hidden');
       liveNotice.innerHTML =
-        `<strong>${anchor}</strong> 리밸런싱 시점(가상 1,000만 원 출발)부터 실시간 추적이 시작되었습니다. ` +
-        `현재 <strong>${s1Series.length}개 거래일</strong>이 기록되었으며, ` +
-        `평일 장중(09:05~15:35 KST) 30분 간격 및 장 마감(16:05 KST)마다 자동 갱신되어 그래프가 누적됩니다.`;
+        `<strong>${anchor}</strong> 오전 매수(시가, 가상 1,000만 원) 기준으로 <strong>${anchor}</strong> 당일 변동까지 반영되었습니다. ` +
+        `다음 거래일부터 평일 장중(09:05~15:35 KST) 30분 간격 및 장 마감(16:05 KST)마다 자동 누적됩니다.`;
     } else {
       liveNotice.classList.add('hidden');
     }
@@ -305,10 +307,15 @@
     const allValues = datasets.flatMap((d) => d.data);
     const minVal = Math.min(...allValues, BASE_PRINCIPAL);
     const maxVal = Math.max(...allValues, BASE_PRINCIPAL);
-    const yAxisExtra =
-      maxVal - minVal < 100000
-        ? { suggestedMin: Math.floor((minVal - 400000) / 100000) * 100000, suggestedMax: Math.ceil((maxVal + 400000) / 100000) * 100000 }
-        : {};
+    const spread = maxVal - minVal;
+    let yAxisExtra = {};
+    if (spread < 200000) {
+      const pad = Math.max(50000, Math.round(spread * 0.5));
+      yAxisExtra = {
+        suggestedMin: Math.floor((minVal - pad) / 50000) * 50000,
+        suggestedMax: Math.ceil((maxVal + pad) / 50000) * 50000,
+      };
+    }
 
     if (state.perfChart) {
       state.perfChart.destroy();

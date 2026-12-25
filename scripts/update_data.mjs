@@ -90,12 +90,14 @@ async function fetchNaverSeries(code) {
     const rawDate = match[1];
     const close = Number(match[5]);
     if (!Number.isFinite(close) || close <= 0) continue;
+    const rawOpen = Number(match[2]);
+    const open = Number.isFinite(rawOpen) && rawOpen > 0 ? rawOpen : close;
     const date = `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}`;
-    byDate.set(date, close);
+    byDate.set(date, { open, close });
   }
   const rows = [...byDate.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([date, close]) => ({ date, close }));
+    .map(([date, ohlc]) => ({ date, open: ohlc.open, close: ohlc.close }));
   if (rows.length < 5) {
     throw new Error(`Naver insufficient rows (${rows.length}) for ${code}`);
   }
@@ -115,6 +117,7 @@ async function fetchYahooSeries(code) {
   const data = await res.json();
   const result = data?.chart?.result?.[0];
   const timestamps = result?.timestamp;
+  const opens = result?.indicators?.quote?.[0]?.open;
   const closes = result?.indicators?.quote?.[0]?.close;
   if (!Array.isArray(timestamps) || !Array.isArray(closes)) {
     throw new Error(`Yahoo malformed response for ${code}`);
@@ -123,12 +126,14 @@ async function fetchYahooSeries(code) {
   for (let i = 0; i < timestamps.length; i++) {
     const close = closes[i];
     if (close == null || !Number.isFinite(close) || close <= 0) continue;
+    const rawOpen = Array.isArray(opens) ? opens[i] : null;
+    const open = rawOpen != null && Number.isFinite(rawOpen) && rawOpen > 0 ? rawOpen : close;
     const date = unixSecondsToKstDate(timestamps[i]);
-    byDate.set(date, close);
+    byDate.set(date, { open, close });
   }
   const rows = [...byDate.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([date, close]) => ({ date, close }));
+    .map(([date, ohlc]) => ({ date, open: ohlc.open, close: ohlc.close }));
   if (rows.length < 5) {
     throw new Error(`Yahoo insufficient rows (${rows.length}) for ${code}`);
   }
@@ -174,14 +179,22 @@ function buildOfflineSeedSeries(config) {
     '459580': config.benchmarks.cdRate.seedPrice,
   };
   const stepFactors = [0.996, 0.9985, 0.999, 0.9995, 1.0];
+  const openFactors = {
+    '367380': 0.9955,
+    '458730': 0.998,
+    '411060': 0.9965,
+    '459580': 0.9999,
+  };
 
   const seriesMap = {};
   for (const code of ALL_CODES) {
     const target = targets[code];
-    seriesMap[code] = dates.map((date, idx) => ({
-      date,
-      close: idx === dates.length - 1 ? target : round(target * stepFactors[idx], 0),
-    }));
+    const openFactor = openFactors[code] || 1.0;
+    seriesMap[code] = dates.map((date, idx) => {
+      const close = idx === dates.length - 1 ? target : round(target * stepFactors[idx], 0);
+      const open = idx === dates.length - 1 ? round(target * openFactor, 0) : close;
+      return { date, open, close };
+    });
   }
   return seriesMap;
 }
@@ -196,27 +209,31 @@ function alignPriceTable(seriesMap) {
   const allDates = [...dateSet].sort((a, b) => a.localeCompare(b));
   const lookup = {};
   for (const code of ALL_CODES) {
-    lookup[code] = new Map((seriesMap[code] || []).map((r) => [r.date, r.close]));
+    lookup[code] = new Map((seriesMap[code] || []).map((r) => [r.date, r]));
   }
 
-  const lastKnown = {};
+  const lastKnownClose = {};
   const aligned = [];
   for (const date of allDates) {
     const prices = {};
+    const opens = {};
     let complete = true;
     for (const code of ALL_CODES) {
-      const val = lookup[code].get(date);
-      if (val != null && Number.isFinite(val) && val > 0) {
-        lastKnown[code] = val;
+      const item = lookup[code].get(date);
+      if (item && Number.isFinite(item.close) && item.close > 0) {
+        lastKnownClose[code] = item.close;
+        opens[code] = Number.isFinite(item.open) && item.open > 0 ? item.open : item.close;
+      } else if (lastKnownClose[code] != null) {
+        opens[code] = lastKnownClose[code];
       }
-      if (lastKnown[code] == null) {
+      if (lastKnownClose[code] == null) {
         complete = false;
       } else {
-        prices[code] = lastKnown[code];
+        prices[code] = lastKnownClose[code];
       }
     }
     if (complete) {
-      aligned.push({ date, prices });
+      aligned.push({ date, prices, opens });
     }
   }
   return aligned;
@@ -417,13 +434,20 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
   if (startIdx < 0) startIdx = rows.length - 1;
   const trackingRows = rows.slice(startIdx);
 
-  const holdings = initializeHoldingsForAnchor(accountCfg, trackingRows[0].prices);
-  const initialPrincipal = Number(accountCfg.initialVirtualPrincipal || 10000000);
-  const anchorValue = computeHoldingsValue(holdings, trackingRows[0].prices);
-  const nasdaqPrice0 = trackingRows[0].prices['367380'];
-  const cdPrice0 = trackingRows[0].prices['459580'];
+  // Entry baseline uses 12.24 morning open (시가), falling back to close if unavailable
+  const entryPrices = {};
+  for (const code of ALL_CODES) {
+    const openVal = trackingRows[0].opens?.[code];
+    entryPrices[code] = Number.isFinite(openVal) && openVal > 0 ? openVal : trackingRows[0].prices[code];
+  }
 
-  // All strategies start from the exact same virtual 10,000,000 KRW line on anchorDate
+  const holdings = initializeHoldingsForAnchor(accountCfg, entryPrices);
+  const initialPrincipal = Number(accountCfg.initialVirtualPrincipal || 10000000);
+  const anchorValue = computeHoldingsValue(holdings, entryPrices);
+  const nasdaqPrice0 = entryPrices['367380'];
+  const cdPrice0 = entryPrices['459580'];
+
+  // All strategies start from the exact same virtual 10,000,000 KRW line at anchorDate morning open
   let nasdaqShares = anchorValue / nasdaqPrice0;
   let cdShares = anchorValue / cdPrice0;
 
@@ -451,7 +475,21 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
   }
 
   const appliedEvents = [];
-  const series = [];
+  const series = [
+    {
+      date: `${trackingRows[0].date} (시가)`,
+      isStartPoint: true,
+      value: round(initialPrincipal, 0),
+      principal: round(initialPrincipal, 0),
+      simpleReturnPct: 0,
+      twrPct: 0,
+      dailyChangePct: 0,
+      nasdaqValue: round(initialPrincipal, 0),
+      nasdaqReturnPct: 0,
+      cdValue: round(initialPrincipal, 0),
+      cdReturnPct: 0,
+    },
+  ];
 
   for (let i = 0; i < trackingRows.length; i++) {
     const row = trackingRows[i];
@@ -508,7 +546,7 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
     const cdValue = cdShares * row.prices['459580'];
 
     let dailyChangePct = 0;
-    if (i > 0 && prevValue > 0) {
+    if (prevValue > 0) {
       const dailyFactor = (value - cashFlow) / prevValue;
       twrFactor *= dailyFactor;
       dailyChangePct = (dailyFactor - 1) * 100;
@@ -558,7 +596,7 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
     },
   };
 
-  return { holdings, principal, series, appliedEvents, metrics };
+  return { holdings, principal, series, appliedEvents, metrics, tradingDayCount: trackingRows.length };
 }
 
 function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices) {
@@ -706,9 +744,8 @@ async function main() {
     };
   }
 
-  // On anchor day itself (1 live point), show 0.00% daily change relative to starting line
-  const stock1DailyChangePct = stock1Live.series.length > 1 ? stock1Last.dailyChangePct : 0;
-  const stock2DailyChangePct = stock2Live.series.length > 1 ? stock2Last.dailyChangePct : 0;
+  const stock1DailyChangePct = stock1Last.dailyChangePct;
+  const stock2DailyChangePct = stock2Last.dailyChangePct;
 
   const dashboard = {
     meta: {
@@ -718,7 +755,7 @@ async function main() {
       latestTradingDate: latestRow.date,
       anchorDate,
       dataMode,
-      livePointCount: stock1Live.series.length,
+      livePointCount: stock1Live.tradingDayCount,
       sources: sourceByCode,
     },
     etfPrices,
@@ -773,7 +810,7 @@ async function main() {
 
   await fs.writeFile(DASHBOARD_PATH, JSON.stringify(dashboard, null, 2) + '\n', 'utf8');
   console.log(`Generated ${DASHBOARD_PATH}`);
-  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, points=${stock1Live.series.length}`);
+  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, days=${stock1Live.tradingDayCount}, points=${stock1Live.series.length}`);
   console.log(
     `  stock1: value=${dashboard.accounts.stock1.virtualValue.toLocaleString()} (${dashboard.accounts.stock1.simpleReturnPct}%)`
   );
