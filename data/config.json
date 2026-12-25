@@ -45,72 +45,38 @@
       "color": "#64748b"
     }
   },
-  "accounts": {
-    "stock1": {
-      "label": "계좌 1 (세액공제 X)",
-      "subtitle": "3년 주기 ISA 만기 이체 · 거치식 운용",
-      "type": "lump_sum",
-      "initialVirtualPrincipal": 10000000,
-      "initialWeights": {
-        "367380": 0.6791087,
-        "458730": 0.2062398,
-        "411060": 0.1146515
-      },
-      "holdings": {
-        "367380": {
-          "virtualShares": 239.671342,
-          "avgCost": 28335
-        },
-        "458730": {
-          "virtualShares": 140.20378,
-          "avgCost": 14710
-        },
-        "411060": {
-          "virtualShares": 52.304513,
-          "avgCost": 21920
-        }
-      },
-      "dca": {
-        "enabled": false
-      },
-      "transactions": []
+  "rebalanceRule": {
+    "strategy": "trend_200ma",
+    "strategyLabel": "200일선 추세 참고",
+    "referenceCode": "367380",
+    "maPeriod": 200,
+    "confirmDays": 3,
+    "cautionBandPct": 2.0,
+    "weightDriftAlertPct": 5.0
+  },
+  "portfolio": {
+    "label": "연금저축 포트폴리오 (70:20:10)",
+    "subtitle": "연금저축 70:20:10 거치식 · 실제 금액 비공개 환산",
+    "initialVirtualPrincipal": 10000000,
+    "initialWeights": {
+      "367380": 0.6791087,
+      "458730": 0.2062398,
+      "411060": 0.1146515
     },
-    "stock2": {
-      "label": "계좌 2 (세액공제 O)",
-      "subtitle": "매월 정기 적립식 (비율 환산 시뮬레이션)",
-      "type": "dca",
-      "initialVirtualPrincipal": 10000000,
-      "initialWeights": {
-        "367380": 0.6806948,
-        "458730": 0.1943318,
-        "411060": 0.1249734
+    "holdings": {
+      "367380": {
+        "virtualShares": 239.671342,
+        "avgCost": 28335
       },
-      "holdings": {
-        "367380": {
-          "virtualShares": 240.231109,
-          "avgCost": 28335
-        },
-        "458730": {
-          "virtualShares": 132.108659,
-          "avgCost": 14710
-        },
-        "411060": {
-          "virtualShares": 57.013374,
-          "avgCost": 21920
-        }
+      "458730": {
+        "virtualShares": 140.20378,
+        "avgCost": 14710
       },
-      "dca": {
-        "enabled": true,
-        "dayOfMonth": 25,
-        "monthlyVirtualAmount": 92255,
-        "allocation": {
-          "367380": 0.7,
-          "458730": 0.2,
-          "411060": 0.1
-        }
-      },
-      "monthlyOverrides": {},
-      "transactions": []
-    }
+      "411060": {
+        "virtualShares": 52.304513,
+        "avgCost": 21920
+      }
+    },
+    "transactions": []
   }
 }

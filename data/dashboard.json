@@ -2,7 +2,7 @@
   "meta": {
     "title": "연금저축 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "updatedAtKst": "2026-12-25 15:42:08 KST",
+    "updatedAtKst": "2026-12-26 24:26:16 KST",
     "latestTradingDate": "2026-12-24",
     "anchorDate": "2026-12-24",
     "dataMode": "seed_preview",
@@ -20,8 +20,8 @@
       "name": "ACE 미국나스닥100",
       "shortName": "나스닥100",
       "price": 28335,
-      "prevPrice": 28321,
-      "dailyChangePct": 0.05,
+      "prevPrice": 28616,
+      "dailyChangePct": -0.98,
       "source": "seed"
     },
     "411060": {
@@ -29,8 +29,8 @@
       "name": "ACE KRX금현물",
       "shortName": "KRX금현물",
       "price": 21920,
-      "prevPrice": 21909,
-      "dailyChangePct": 0.05,
+      "prevPrice": 21854,
+      "dailyChangePct": 0.3,
       "source": "seed"
     },
     "458730": {
@@ -38,8 +38,8 @@
       "name": "TIGER 미국배당다우존스",
       "shortName": "미국배당다우",
       "price": 14710,
-      "prevPrice": 14703,
-      "dailyChangePct": 0.05,
+      "prevPrice": 14729,
+      "dailyChangePct": -0.13,
       "source": "seed"
     },
     "459580": {
@@ -47,8 +47,8 @@
       "name": "KODEX CD금리액티브 (안전자산)",
       "shortName": "CD금리 안전자산",
       "price": 1058000,
-      "prevPrice": 1057471,
-      "dailyChangePct": 0.05,
+      "prevPrice": 1057870,
+      "dailyChangePct": 0.01,
       "source": "seed"
     }
   },
@@ -68,286 +68,1661 @@
       "color": "#64748b"
     }
   },
-  "accounts": {
-    "stock1": {
-      "id": "stock1",
-      "label": "계좌 1 (세액공제 X)",
-      "subtitle": "3년 주기 ISA 만기 이체 · 거치식 운용",
-      "type": "lump_sum",
-      "virtualPrincipal": 10000000,
-      "virtualValue": 10038933,
-      "virtualProfit": 38933,
-      "simpleReturnPct": 0.39,
-      "twrPct": 0.39,
-      "dailyChangePct": 0.39,
-      "dca": {
-        "enabled": false
-      },
-      "holdings": [
-        {
-          "code": "367380",
-          "name": "ACE 미국나스닥100",
-          "shortName": "나스닥100",
-          "color": "#3b82f6",
-          "price": 28335,
-          "dailyChangePct": 0.05,
-          "virtualShares": 240.7589,
-          "avgCost": 28207,
-          "virtualCost": 6791087,
-          "virtualValue": 6821904,
-          "returnPct": 0.45,
-          "targetWeightPct": 70,
-          "weightPct": 67.95,
-          "driftPct": -2.05,
-          "needsRebalance": false
-        },
-        {
-          "code": "458730",
-          "name": "TIGER 미국배당다우존스",
-          "shortName": "미국배당다우",
-          "color": "#10b981",
-          "price": 14710,
-          "dailyChangePct": 0.05,
-          "virtualShares": 140.4808,
-          "avgCost": 14681,
-          "virtualCost": 2062398,
-          "virtualValue": 2066472,
-          "returnPct": 0.2,
-          "targetWeightPct": 20,
-          "weightPct": 20.58,
-          "driftPct": 0.58,
-          "needsRebalance": false
-        },
-        {
-          "code": "411060",
-          "name": "ACE KRX금현물",
-          "shortName": "KRX금현물",
-          "color": "#f59e0b",
-          "price": 21920,
-          "dailyChangePct": 0.05,
-          "virtualShares": 52.4889,
-          "avgCost": 21843,
-          "virtualCost": 1146515,
-          "virtualValue": 1150557,
-          "returnPct": 0.35,
-          "targetWeightPct": 10,
-          "weightPct": 11.46,
-          "driftPct": 1.46,
-          "needsRebalance": false
-        }
-      ],
-      "appliedEvents": []
-    },
-    "stock2": {
-      "id": "stock2",
-      "label": "계좌 2 (세액공제 O)",
-      "subtitle": "매월 정기 적립식 (비율 환산 시뮬레이션)",
-      "type": "dca",
-      "virtualPrincipal": 10000000,
-      "virtualValue": 10039133,
-      "virtualProfit": 39133,
-      "simpleReturnPct": 0.39,
-      "twrPct": 0.39,
-      "dailyChangePct": 0.39,
-      "dca": {
-        "enabled": true,
-        "dayOfMonth": 25,
-        "monthlyVirtualAmount": 92255,
-        "allocation": {
-          "367380": 0.7,
-          "411060": 0.1,
-          "458730": 0.2
-        }
-      },
-      "holdings": [
-        {
-          "code": "367380",
-          "name": "ACE 미국나스닥100",
-          "shortName": "나스닥100",
-          "color": "#3b82f6",
-          "price": 28335,
-          "dailyChangePct": 0.05,
-          "virtualShares": 241.3212,
-          "avgCost": 28207,
-          "virtualCost": 6806948,
-          "virtualValue": 6837837,
-          "returnPct": 0.45,
-          "targetWeightPct": 70,
-          "weightPct": 68.11,
-          "driftPct": -1.89,
-          "needsRebalance": false
-        },
-        {
-          "code": "458730",
-          "name": "TIGER 미국배당다우존스",
-          "shortName": "미국배당다우",
-          "color": "#10b981",
-          "price": 14710,
-          "dailyChangePct": 0.05,
-          "virtualShares": 132.3696,
-          "avgCost": 14681,
-          "virtualCost": 1943318,
-          "virtualValue": 1947157,
-          "returnPct": 0.2,
-          "targetWeightPct": 20,
-          "weightPct": 19.4,
-          "driftPct": -0.6,
-          "needsRebalance": false
-        },
-        {
-          "code": "411060",
-          "name": "ACE KRX금현물",
-          "shortName": "KRX금현물",
-          "color": "#f59e0b",
-          "price": 21920,
-          "dailyChangePct": 0.05,
-          "virtualShares": 57.2144,
-          "avgCost": 21843,
-          "virtualCost": 1249734,
-          "virtualValue": 1254140,
-          "returnPct": 0.35,
-          "targetWeightPct": 10,
-          "weightPct": 12.49,
-          "driftPct": 2.49,
-          "needsRebalance": false
-        }
-      ],
-      "appliedEvents": [],
-      "overridesCount": 0
-    }
-  },
-  "liveSeries": {
-    "stock1": [
+  "portfolio": {
+    "label": "연금저축 포트폴리오 (70:20:10)",
+    "subtitle": "연금저축 70:20:10 거치식 · 실제 금액 비공개 환산",
+    "virtualPrincipal": 10000000,
+    "virtualValue": 10038933,
+    "virtualProfit": 38933,
+    "simpleReturnPct": 0.39,
+    "twrPct": 0.39,
+    "dailyChangePct": 0.39,
+    "weightDriftAlertPct": 5,
+    "holdings": [
       {
-        "date": "2026-12-24 (시가)",
-        "isStartPoint": true,
-        "value": 10000000,
-        "principal": 10000000,
-        "simpleReturnPct": 0,
-        "twrPct": 0,
-        "dailyChangePct": 0,
-        "nasdaqValue": 10000000,
-        "nasdaqReturnPct": 0,
-        "cdValue": 10000000,
-        "cdReturnPct": 0
+        "code": "367380",
+        "name": "ACE 미국나스닥100",
+        "shortName": "나스닥100",
+        "color": "#3b82f6",
+        "price": 28335,
+        "dailyChangePct": -0.98,
+        "virtualShares": 240.7589,
+        "avgCost": 28207,
+        "virtualCost": 6791087,
+        "virtualValue": 6821904,
+        "returnPct": 0.45,
+        "targetWeightPct": 70,
+        "weightPct": 67.95,
+        "driftPct": -2.05,
+        "needsRebalance": false
       },
       {
-        "date": "2026-12-24",
-        "value": 10038933,
-        "principal": 10000000,
-        "simpleReturnPct": 0.39,
-        "twrPct": 0.39,
-        "dailyChangePct": 0.39,
-        "nasdaqValue": 10045379,
-        "nasdaqReturnPct": 0.45,
-        "cdValue": 10001002,
-        "cdReturnPct": 0.01
+        "code": "458730",
+        "name": "TIGER 미국배당다우존스",
+        "shortName": "미국배당다우",
+        "color": "#10b981",
+        "price": 14710,
+        "dailyChangePct": -0.13,
+        "virtualShares": 140.4808,
+        "avgCost": 14681,
+        "virtualCost": 2062398,
+        "virtualValue": 2066472,
+        "returnPct": 0.2,
+        "targetWeightPct": 20,
+        "weightPct": 20.58,
+        "driftPct": 0.58,
+        "needsRebalance": false
+      },
+      {
+        "code": "411060",
+        "name": "ACE KRX금현물",
+        "shortName": "KRX금현물",
+        "color": "#f59e0b",
+        "price": 21920,
+        "dailyChangePct": 0.3,
+        "virtualShares": 52.4889,
+        "avgCost": 21843,
+        "virtualCost": 1146515,
+        "virtualValue": 1150557,
+        "returnPct": 0.35,
+        "targetWeightPct": 10,
+        "weightPct": 11.46,
+        "driftPct": 1.46,
+        "needsRebalance": false
       }
     ],
-    "stock2": [
+    "appliedEvents": []
+  },
+  "liveSeries": [
+    {
+      "date": "2026-12-24 (시가)",
+      "isStartPoint": true,
+      "value": 10000000,
+      "principal": 10000000,
+      "simpleReturnPct": 0,
+      "twrPct": 0,
+      "dailyChangePct": 0,
+      "nasdaqValue": 10000000,
+      "nasdaqReturnPct": 0,
+      "cdValue": 10000000,
+      "cdReturnPct": 0
+    },
+    {
+      "date": "2026-12-24",
+      "value": 10038933,
+      "principal": 10000000,
+      "simpleReturnPct": 0.39,
+      "twrPct": 0.39,
+      "dailyChangePct": 0.39,
+      "nasdaqValue": 10045379,
+      "nasdaqReturnPct": 0.45,
+      "cdValue": 10001002,
+      "cdReturnPct": 0.01
+    }
+  ],
+  "liveMetrics": {
+    "portfolio": {
+      "finalValue": 10038933,
+      "finalPrincipal": 10000000,
+      "totalReturnPct": 0.39,
+      "twrPct": 0.39,
+      "mddPct": 0,
+      "volatilityPct": null,
+      "startDate": "2026-12-24 (시가)",
+      "endDate": "2026-12-24",
+      "alphaVsNasdaqPct": -0.06,
+      "alphaVsCdPct": 0.38
+    },
+    "nasdaq100": {
+      "finalValue": 10045379,
+      "finalPrincipal": 10000000,
+      "totalReturnPct": 0.45,
+      "twrPct": 0.45,
+      "mddPct": 0,
+      "volatilityPct": null,
+      "startDate": "2026-12-24 (시가)",
+      "endDate": "2026-12-24",
+      "alphaVsNasdaqPct": 0,
+      "alphaVsCdPct": 0.44
+    },
+    "cdRate": {
+      "finalValue": 10001002,
+      "finalPrincipal": 10000000,
+      "totalReturnPct": 0.01,
+      "twrPct": 0.01,
+      "mddPct": 0,
+      "volatilityPct": null,
+      "startDate": "2026-12-24 (시가)",
+      "endDate": "2026-12-24",
+      "alphaVsNasdaqPct": -0.44,
+      "alphaVsCdPct": 0
+    }
+  },
+  "ma200Monitor": {
+    "code": "367380",
+    "name": "ACE 미국나스닥100",
+    "shortName": "나스닥100",
+    "strategy": "trend_200ma",
+    "strategyLabel": "200일선 추세 참고",
+    "maPeriod": 200,
+    "confirmDays": 3,
+    "cautionBandPct": 2,
+    "weightDriftAlertPct": 5,
+    "currentPrice": 28335,
+    "ma200": 27135,
+    "disparityPct": 4.42,
+    "isAbove": true,
+    "consecutiveDays": 48,
+    "lastCross": {
+      "date": "2026-10-20",
+      "type": "golden"
+    },
+    "signal": {
+      "level": "hold",
+      "badge": "상승 추세 (200일선 상회)",
+      "action": "200일선 48거래일 연속 상회 · 기본 70:20:10 비중 유지"
+    },
+    "series": [
       {
-        "date": "2026-12-24 (시가)",
-        "isStartPoint": true,
-        "value": 10000000,
-        "principal": 10000000,
-        "simpleReturnPct": 0,
-        "twrPct": 0,
-        "dailyChangePct": 0,
-        "nasdaqValue": 10000000,
-        "nasdaqReturnPct": 0,
-        "cdValue": 10000000,
-        "cdReturnPct": 0
+        "date": "2026-01-09",
+        "close": 26774,
+        "ma200": 26492,
+        "disparityPct": 1.06
+      },
+      {
+        "date": "2026-01-12",
+        "close": 27017,
+        "ma200": 26511,
+        "disparityPct": 1.91
+      },
+      {
+        "date": "2026-01-13",
+        "close": 27283,
+        "ma200": 26530,
+        "disparityPct": 2.84
+      },
+      {
+        "date": "2026-01-14",
+        "close": 27552,
+        "ma200": 26550,
+        "disparityPct": 3.77
+      },
+      {
+        "date": "2026-01-15",
+        "close": 27802,
+        "ma200": 26570,
+        "disparityPct": 4.64
+      },
+      {
+        "date": "2026-01-16",
+        "close": 28013,
+        "ma200": 26590,
+        "disparityPct": 5.35
+      },
+      {
+        "date": "2026-01-19",
+        "close": 28170,
+        "ma200": 26610,
+        "disparityPct": 5.86
+      },
+      {
+        "date": "2026-01-20",
+        "close": 28267,
+        "ma200": 26631,
+        "disparityPct": 6.14
+      },
+      {
+        "date": "2026-01-21",
+        "close": 28309,
+        "ma200": 26651,
+        "disparityPct": 6.22
+      },
+      {
+        "date": "2026-01-22",
+        "close": 28313,
+        "ma200": 26672,
+        "disparityPct": 6.15
+      },
+      {
+        "date": "2026-01-23",
+        "close": 28301,
+        "ma200": 26693,
+        "disparityPct": 6.02
+      },
+      {
+        "date": "2026-01-26",
+        "close": 28298,
+        "ma200": 26714,
+        "disparityPct": 5.93
+      },
+      {
+        "date": "2026-01-27",
+        "close": 28324,
+        "ma200": 26734,
+        "disparityPct": 5.95
+      },
+      {
+        "date": "2026-01-28",
+        "close": 28395,
+        "ma200": 26755,
+        "disparityPct": 6.13
+      },
+      {
+        "date": "2026-01-29",
+        "close": 28517,
+        "ma200": 26776,
+        "disparityPct": 6.5
+      },
+      {
+        "date": "2026-01-30",
+        "close": 28685,
+        "ma200": 26796,
+        "disparityPct": 7.05
+      },
+      {
+        "date": "2026-02-02",
+        "close": 28886,
+        "ma200": 26817,
+        "disparityPct": 7.71
+      },
+      {
+        "date": "2026-02-03",
+        "close": 29102,
+        "ma200": 26839,
+        "disparityPct": 8.43
+      },
+      {
+        "date": "2026-02-04",
+        "close": 29313,
+        "ma200": 26860,
+        "disparityPct": 9.13
+      },
+      {
+        "date": "2026-02-05",
+        "close": 29503,
+        "ma200": 26882,
+        "disparityPct": 9.75
+      },
+      {
+        "date": "2026-02-06",
+        "close": 29662,
+        "ma200": 26904,
+        "disparityPct": 10.25
+      },
+      {
+        "date": "2026-02-09",
+        "close": 29790,
+        "ma200": 26926,
+        "disparityPct": 10.64
+      },
+      {
+        "date": "2026-02-10",
+        "close": 29897,
+        "ma200": 26949,
+        "disparityPct": 10.94
+      },
+      {
+        "date": "2026-02-11",
+        "close": 30000,
+        "ma200": 26971,
+        "disparityPct": 11.23
+      },
+      {
+        "date": "2026-02-12",
+        "close": 30119,
+        "ma200": 26993,
+        "disparityPct": 11.58
+      },
+      {
+        "date": "2026-02-13",
+        "close": 30272,
+        "ma200": 27016,
+        "disparityPct": 12.05
+      },
+      {
+        "date": "2026-02-16",
+        "close": 30472,
+        "ma200": 27038,
+        "disparityPct": 12.7
+      },
+      {
+        "date": "2026-02-17",
+        "close": 30721,
+        "ma200": 27060,
+        "disparityPct": 13.53
+      },
+      {
+        "date": "2026-02-18",
+        "close": 31012,
+        "ma200": 27082,
+        "disparityPct": 14.51
+      },
+      {
+        "date": "2026-02-19",
+        "close": 31327,
+        "ma200": 27104,
+        "disparityPct": 15.58
+      },
+      {
+        "date": "2026-02-20",
+        "close": 31639,
+        "ma200": 27126,
+        "disparityPct": 16.64
+      },
+      {
+        "date": "2026-02-23",
+        "close": 31921,
+        "ma200": 27148,
+        "disparityPct": 17.58
+      },
+      {
+        "date": "2026-02-24",
+        "close": 32145,
+        "ma200": 27169,
+        "disparityPct": 18.31
+      },
+      {
+        "date": "2026-02-25",
+        "close": 32293,
+        "ma200": 27191,
+        "disparityPct": 18.77
+      },
+      {
+        "date": "2026-02-26",
+        "close": 32358,
+        "ma200": 27212,
+        "disparityPct": 18.91
+      },
+      {
+        "date": "2026-02-27",
+        "close": 32344,
+        "ma200": 27232,
+        "disparityPct": 18.77
+      },
+      {
+        "date": "2026-03-02",
+        "close": 32268,
+        "ma200": 27252,
+        "disparityPct": 18.4
+      },
+      {
+        "date": "2026-03-03",
+        "close": 32153,
+        "ma200": 27272,
+        "disparityPct": 17.9
+      },
+      {
+        "date": "2026-03-04",
+        "close": 32024,
+        "ma200": 27291,
+        "disparityPct": 17.34
+      },
+      {
+        "date": "2026-03-05",
+        "close": 31902,
+        "ma200": 27309,
+        "disparityPct": 16.82
+      },
+      {
+        "date": "2026-03-06",
+        "close": 31800,
+        "ma200": 27326,
+        "disparityPct": 16.37
+      },
+      {
+        "date": "2026-03-09",
+        "close": 31718,
+        "ma200": 27343,
+        "disparityPct": 16
+      },
+      {
+        "date": "2026-03-10",
+        "close": 31649,
+        "ma200": 27359,
+        "disparityPct": 15.68
+      },
+      {
+        "date": "2026-03-11",
+        "close": 31577,
+        "ma200": 27375,
+        "disparityPct": 15.35
+      },
+      {
+        "date": "2026-03-12",
+        "close": 31483,
+        "ma200": 27390,
+        "disparityPct": 14.94
+      },
+      {
+        "date": "2026-03-13",
+        "close": 31349,
+        "ma200": 27405,
+        "disparityPct": 14.39
+      },
+      {
+        "date": "2026-03-16",
+        "close": 31163,
+        "ma200": 27419,
+        "disparityPct": 13.65
+      },
+      {
+        "date": "2026-03-17",
+        "close": 30924,
+        "ma200": 27434,
+        "disparityPct": 12.72
+      },
+      {
+        "date": "2026-03-18",
+        "close": 30642,
+        "ma200": 27448,
+        "disparityPct": 11.64
+      },
+      {
+        "date": "2026-03-19",
+        "close": 30335,
+        "ma200": 27462,
+        "disparityPct": 10.46
+      },
+      {
+        "date": "2026-03-20",
+        "close": 30030,
+        "ma200": 27475,
+        "disparityPct": 9.3
+      },
+      {
+        "date": "2026-03-23",
+        "close": 29752,
+        "ma200": 27488,
+        "disparityPct": 8.23
+      },
+      {
+        "date": "2026-03-24",
+        "close": 29523,
+        "ma200": 27501,
+        "disparityPct": 7.35
+      },
+      {
+        "date": "2026-03-25",
+        "close": 29357,
+        "ma200": 27514,
+        "disparityPct": 6.7
+      },
+      {
+        "date": "2026-03-26",
+        "close": 29256,
+        "ma200": 27526,
+        "disparityPct": 6.28
+      },
+      {
+        "date": "2026-03-27",
+        "close": 29214,
+        "ma200": 27539,
+        "disparityPct": 6.08
+      },
+      {
+        "date": "2026-03-30",
+        "close": 29213,
+        "ma200": 27551,
+        "disparityPct": 6.03
+      },
+      {
+        "date": "2026-03-31",
+        "close": 29231,
+        "ma200": 27563,
+        "disparityPct": 6.05
+      },
+      {
+        "date": "2026-04-01",
+        "close": 29244,
+        "ma200": 27576,
+        "disparityPct": 6.05
+      },
+      {
+        "date": "2026-04-02",
+        "close": 29232,
+        "ma200": 27588,
+        "disparityPct": 5.96
+      },
+      {
+        "date": "2026-04-03",
+        "close": 29181,
+        "ma200": 27601,
+        "disparityPct": 5.72
+      },
+      {
+        "date": "2026-04-06",
+        "close": 28945,
+        "ma200": 27613,
+        "disparityPct": 4.82
+      },
+      {
+        "date": "2026-04-07",
+        "close": 28676,
+        "ma200": 27624,
+        "disparityPct": 3.81
+      },
+      {
+        "date": "2026-04-08",
+        "close": 28390,
+        "ma200": 27635,
+        "disparityPct": 2.73
+      },
+      {
+        "date": "2026-04-09",
+        "close": 28105,
+        "ma200": 27644,
+        "disparityPct": 1.67
+      },
+      {
+        "date": "2026-04-10",
+        "close": 27840,
+        "ma200": 27653,
+        "disparityPct": 0.68
+      },
+      {
+        "date": "2026-04-13",
+        "close": 27606,
+        "ma200": 27661,
+        "disparityPct": -0.2
+      },
+      {
+        "date": "2026-04-14",
+        "close": 27408,
+        "ma200": 27668,
+        "disparityPct": -0.94
+      },
+      {
+        "date": "2026-04-15",
+        "close": 27240,
+        "ma200": 27674,
+        "disparityPct": -1.57
+      },
+      {
+        "date": "2026-04-16",
+        "close": 27089,
+        "ma200": 27680,
+        "disparityPct": -2.13
+      },
+      {
+        "date": "2026-04-17",
+        "close": 26937,
+        "ma200": 27685,
+        "disparityPct": -2.7
+      },
+      {
+        "date": "2026-04-20",
+        "close": 26763,
+        "ma200": 27689,
+        "disparityPct": -3.34
+      },
+      {
+        "date": "2026-04-21",
+        "close": 26551,
+        "ma200": 27693,
+        "disparityPct": -4.12
+      },
+      {
+        "date": "2026-04-22",
+        "close": 26292,
+        "ma200": 27696,
+        "disparityPct": -5.07
+      },
+      {
+        "date": "2026-04-23",
+        "close": 25985,
+        "ma200": 27699,
+        "disparityPct": -6.19
+      },
+      {
+        "date": "2026-04-24",
+        "close": 25641,
+        "ma200": 27701,
+        "disparityPct": -7.44
+      },
+      {
+        "date": "2026-04-27",
+        "close": 25279,
+        "ma200": 27703,
+        "disparityPct": -8.75
+      },
+      {
+        "date": "2026-04-28",
+        "close": 24921,
+        "ma200": 27704,
+        "disparityPct": -10.05
+      },
+      {
+        "date": "2026-04-29",
+        "close": 24590,
+        "ma200": 27705,
+        "disparityPct": -11.24
+      },
+      {
+        "date": "2026-04-30",
+        "close": 24303,
+        "ma200": 27706,
+        "disparityPct": -12.28
+      },
+      {
+        "date": "2026-05-01",
+        "close": 24071,
+        "ma200": 27706,
+        "disparityPct": -13.12
+      },
+      {
+        "date": "2026-05-04",
+        "close": 23898,
+        "ma200": 27706,
+        "disparityPct": -13.74
+      },
+      {
+        "date": "2026-05-05",
+        "close": 23776,
+        "ma200": 27705,
+        "disparityPct": -14.18
+      },
+      {
+        "date": "2026-05-06",
+        "close": 23692,
+        "ma200": 27704,
+        "disparityPct": -14.48
+      },
+      {
+        "date": "2026-05-07",
+        "close": 23631,
+        "ma200": 27704,
+        "disparityPct": -14.7
+      },
+      {
+        "date": "2026-05-08",
+        "close": 23577,
+        "ma200": 27703,
+        "disparityPct": -14.89
+      },
+      {
+        "date": "2026-05-11",
+        "close": 23516,
+        "ma200": 27702,
+        "disparityPct": -15.11
+      },
+      {
+        "date": "2026-05-12",
+        "close": 23444,
+        "ma200": 27701,
+        "disparityPct": -15.37
+      },
+      {
+        "date": "2026-05-13",
+        "close": 23361,
+        "ma200": 27700,
+        "disparityPct": -15.66
+      },
+      {
+        "date": "2026-05-14",
+        "close": 23278,
+        "ma200": 27699,
+        "disparityPct": -15.96
+      },
+      {
+        "date": "2026-05-15",
+        "close": 23207,
+        "ma200": 27697,
+        "disparityPct": -16.21
+      },
+      {
+        "date": "2026-05-18",
+        "close": 23164,
+        "ma200": 27696,
+        "disparityPct": -16.36
+      },
+      {
+        "date": "2026-05-19",
+        "close": 23277,
+        "ma200": 27694,
+        "disparityPct": -15.95
+      },
+      {
+        "date": "2026-05-20",
+        "close": 23439,
+        "ma200": 27693,
+        "disparityPct": -15.36
+      },
+      {
+        "date": "2026-05-21",
+        "close": 23653,
+        "ma200": 27692,
+        "disparityPct": -14.59
+      },
+      {
+        "date": "2026-05-22",
+        "close": 23910,
+        "ma200": 27692,
+        "disparityPct": -13.66
+      },
+      {
+        "date": "2026-05-25",
+        "close": 24196,
+        "ma200": 27691,
+        "disparityPct": -12.62
+      },
+      {
+        "date": "2026-05-26",
+        "close": 24490,
+        "ma200": 27691,
+        "disparityPct": -11.56
+      },
+      {
+        "date": "2026-05-27",
+        "close": 24772,
+        "ma200": 27691,
+        "disparityPct": -10.54
+      },
+      {
+        "date": "2026-05-28",
+        "close": 25021,
+        "ma200": 27691,
+        "disparityPct": -9.64
+      },
+      {
+        "date": "2026-05-29",
+        "close": 25224,
+        "ma200": 27692,
+        "disparityPct": -8.91
+      },
+      {
+        "date": "2026-06-01",
+        "close": 25376,
+        "ma200": 27693,
+        "disparityPct": -8.37
+      },
+      {
+        "date": "2026-06-02",
+        "close": 25482,
+        "ma200": 27693,
+        "disparityPct": -7.99
+      },
+      {
+        "date": "2026-06-03",
+        "close": 25556,
+        "ma200": 27694,
+        "disparityPct": -7.72
+      },
+      {
+        "date": "2026-06-04",
+        "close": 25615,
+        "ma200": 27695,
+        "disparityPct": -7.51
+      },
+      {
+        "date": "2026-06-05",
+        "close": 25678,
+        "ma200": 27696,
+        "disparityPct": -7.29
+      },
+      {
+        "date": "2026-06-08",
+        "close": 25762,
+        "ma200": 27696,
+        "disparityPct": -6.98
+      },
+      {
+        "date": "2026-06-09",
+        "close": 25873,
+        "ma200": 27697,
+        "disparityPct": -6.59
+      },
+      {
+        "date": "2026-06-10",
+        "close": 26013,
+        "ma200": 27697,
+        "disparityPct": -6.08
+      },
+      {
+        "date": "2026-06-11",
+        "close": 26174,
+        "ma200": 27697,
+        "disparityPct": -5.5
+      },
+      {
+        "date": "2026-06-12",
+        "close": 26342,
+        "ma200": 27698,
+        "disparityPct": -4.89
+      },
+      {
+        "date": "2026-06-15",
+        "close": 26499,
+        "ma200": 27698,
+        "disparityPct": -4.33
+      },
+      {
+        "date": "2026-06-16",
+        "close": 26629,
+        "ma200": 27698,
+        "disparityPct": -3.86
+      },
+      {
+        "date": "2026-06-17",
+        "close": 26723,
+        "ma200": 27699,
+        "disparityPct": -3.52
+      },
+      {
+        "date": "2026-06-18",
+        "close": 26778,
+        "ma200": 27699,
+        "disparityPct": -3.33
+      },
+      {
+        "date": "2026-06-19",
+        "close": 26801,
+        "ma200": 27700,
+        "disparityPct": -3.25
+      },
+      {
+        "date": "2026-06-22",
+        "close": 26808,
+        "ma200": 27701,
+        "disparityPct": -3.22
+      },
+      {
+        "date": "2026-06-23",
+        "close": 26820,
+        "ma200": 27701,
+        "disparityPct": -3.18
+      },
+      {
+        "date": "2026-06-24",
+        "close": 26857,
+        "ma200": 27702,
+        "disparityPct": -3.05
+      },
+      {
+        "date": "2026-06-25",
+        "close": 26938,
+        "ma200": 27702,
+        "disparityPct": -2.76
+      },
+      {
+        "date": "2026-06-26",
+        "close": 27074,
+        "ma200": 27703,
+        "disparityPct": -2.27
+      },
+      {
+        "date": "2026-06-29",
+        "close": 27266,
+        "ma200": 27703,
+        "disparityPct": -1.58
+      },
+      {
+        "date": "2026-06-30",
+        "close": 27506,
+        "ma200": 27703,
+        "disparityPct": -0.71
+      },
+      {
+        "date": "2026-07-01",
+        "close": 27777,
+        "ma200": 27703,
+        "disparityPct": 0.27
+      },
+      {
+        "date": "2026-07-02",
+        "close": 28056,
+        "ma200": 27703,
+        "disparityPct": 1.28
+      },
+      {
+        "date": "2026-07-03",
+        "close": 28319,
+        "ma200": 27702,
+        "disparityPct": 2.23
+      },
+      {
+        "date": "2026-07-06",
+        "close": 28546,
+        "ma200": 27702,
+        "disparityPct": 3.05
+      },
+      {
+        "date": "2026-07-07",
+        "close": 28722,
+        "ma200": 27701,
+        "disparityPct": 3.68
+      },
+      {
+        "date": "2026-07-08",
+        "close": 28845,
+        "ma200": 27701,
+        "disparityPct": 4.13
+      },
+      {
+        "date": "2026-07-09",
+        "close": 28921,
+        "ma200": 27700,
+        "disparityPct": 4.41
+      },
+      {
+        "date": "2026-07-10",
+        "close": 28964,
+        "ma200": 27698,
+        "disparityPct": 4.57
+      },
+      {
+        "date": "2026-07-13",
+        "close": 28992,
+        "ma200": 27696,
+        "disparityPct": 4.68
+      },
+      {
+        "date": "2026-07-14",
+        "close": 29022,
+        "ma200": 27694,
+        "disparityPct": 4.8
+      },
+      {
+        "date": "2026-07-15",
+        "close": 29067,
+        "ma200": 27690,
+        "disparityPct": 4.97
+      },
+      {
+        "date": "2026-07-16",
+        "close": 29128,
+        "ma200": 27687,
+        "disparityPct": 5.21
+      },
+      {
+        "date": "2026-07-17",
+        "close": 29201,
+        "ma200": 27682,
+        "disparityPct": 5.49
+      },
+      {
+        "date": "2026-07-20",
+        "close": 29271,
+        "ma200": 27677,
+        "disparityPct": 5.76
+      },
+      {
+        "date": "2026-07-21",
+        "close": 29317,
+        "ma200": 27671,
+        "disparityPct": 5.95
+      },
+      {
+        "date": "2026-07-22",
+        "close": 29317,
+        "ma200": 27665,
+        "disparityPct": 5.97
+      },
+      {
+        "date": "2026-07-23",
+        "close": 29255,
+        "ma200": 27658,
+        "disparityPct": 5.77
+      },
+      {
+        "date": "2026-07-24",
+        "close": 29120,
+        "ma200": 27651,
+        "disparityPct": 5.31
+      },
+      {
+        "date": "2026-07-27",
+        "close": 28915,
+        "ma200": 27644,
+        "disparityPct": 4.6
+      },
+      {
+        "date": "2026-07-28",
+        "close": 28652,
+        "ma200": 27637,
+        "disparityPct": 3.67
+      },
+      {
+        "date": "2026-07-29",
+        "close": 28354,
+        "ma200": 27629,
+        "disparityPct": 2.63
+      },
+      {
+        "date": "2026-07-30",
+        "close": 28046,
+        "ma200": 27621,
+        "disparityPct": 1.54
+      },
+      {
+        "date": "2026-07-31",
+        "close": 27754,
+        "ma200": 27612,
+        "disparityPct": 0.51
+      },
+      {
+        "date": "2026-08-03",
+        "close": 27499,
+        "ma200": 27603,
+        "disparityPct": -0.38
+      },
+      {
+        "date": "2026-08-04",
+        "close": 27293,
+        "ma200": 27594,
+        "disparityPct": -1.09
+      },
+      {
+        "date": "2026-08-05",
+        "close": 27136,
+        "ma200": 27585,
+        "disparityPct": -1.63
+      },
+      {
+        "date": "2026-08-06",
+        "close": 27022,
+        "ma200": 27575,
+        "disparityPct": -2.01
+      },
+      {
+        "date": "2026-08-07",
+        "close": 26935,
+        "ma200": 27566,
+        "disparityPct": -2.29
+      },
+      {
+        "date": "2026-08-10",
+        "close": 26858,
+        "ma200": 27556,
+        "disparityPct": -2.53
+      },
+      {
+        "date": "2026-08-11",
+        "close": 26772,
+        "ma200": 27547,
+        "disparityPct": -2.81
+      },
+      {
+        "date": "2026-08-12",
+        "close": 26665,
+        "ma200": 27537,
+        "disparityPct": -3.17
+      },
+      {
+        "date": "2026-08-13",
+        "close": 26533,
+        "ma200": 27528,
+        "disparityPct": -3.62
+      },
+      {
+        "date": "2026-08-14",
+        "close": 26378,
+        "ma200": 27519,
+        "disparityPct": -4.15
+      },
+      {
+        "date": "2026-08-17",
+        "close": 26213,
+        "ma200": 27511,
+        "disparityPct": -4.72
+      },
+      {
+        "date": "2026-08-18",
+        "close": 26054,
+        "ma200": 27502,
+        "disparityPct": -5.27
+      },
+      {
+        "date": "2026-08-19",
+        "close": 25920,
+        "ma200": 27494,
+        "disparityPct": -5.72
+      },
+      {
+        "date": "2026-08-20",
+        "close": 25825,
+        "ma200": 27485,
+        "disparityPct": -6.04
+      },
+      {
+        "date": "2026-08-21",
+        "close": 25776,
+        "ma200": 27476,
+        "disparityPct": -6.19
+      },
+      {
+        "date": "2026-08-24",
+        "close": 25773,
+        "ma200": 27468,
+        "disparityPct": -6.17
+      },
+      {
+        "date": "2026-08-25",
+        "close": 25807,
+        "ma200": 27459,
+        "disparityPct": -6.02
+      },
+      {
+        "date": "2026-08-26",
+        "close": 25860,
+        "ma200": 27450,
+        "disparityPct": -5.79
+      },
+      {
+        "date": "2026-08-27",
+        "close": 25910,
+        "ma200": 27441,
+        "disparityPct": -5.58
+      },
+      {
+        "date": "2026-08-28",
+        "close": 25936,
+        "ma200": 27433,
+        "disparityPct": -5.46
+      },
+      {
+        "date": "2026-08-31",
+        "close": 25920,
+        "ma200": 27424,
+        "disparityPct": -5.49
+      },
+      {
+        "date": "2026-09-01",
+        "close": 25853,
+        "ma200": 27416,
+        "disparityPct": -5.7
+      },
+      {
+        "date": "2026-09-02",
+        "close": 25733,
+        "ma200": 27408,
+        "disparityPct": -6.11
+      },
+      {
+        "date": "2026-09-03",
+        "close": 25571,
+        "ma200": 27400,
+        "disparityPct": -6.68
+      },
+      {
+        "date": "2026-09-04",
+        "close": 25383,
+        "ma200": 27392,
+        "disparityPct": -7.33
+      },
+      {
+        "date": "2026-09-07",
+        "close": 25191,
+        "ma200": 27384,
+        "disparityPct": -8.01
+      },
+      {
+        "date": "2026-09-08",
+        "close": 25014,
+        "ma200": 27377,
+        "disparityPct": -8.63
+      },
+      {
+        "date": "2026-09-09",
+        "close": 24868,
+        "ma200": 27369,
+        "disparityPct": -9.14
+      },
+      {
+        "date": "2026-09-10",
+        "close": 24760,
+        "ma200": 27362,
+        "disparityPct": -9.51
+      },
+      {
+        "date": "2026-09-11",
+        "close": 24689,
+        "ma200": 27354,
+        "disparityPct": -9.74
+      },
+      {
+        "date": "2026-09-14",
+        "close": 24648,
+        "ma200": 27347,
+        "disparityPct": -9.87
+      },
+      {
+        "date": "2026-09-15",
+        "close": 24622,
+        "ma200": 27340,
+        "disparityPct": -9.94
+      },
+      {
+        "date": "2026-09-16",
+        "close": 24596,
+        "ma200": 27334,
+        "disparityPct": -10.02
+      },
+      {
+        "date": "2026-09-17",
+        "close": 24557,
+        "ma200": 27328,
+        "disparityPct": -10.14
+      },
+      {
+        "date": "2026-09-18",
+        "close": 24498,
+        "ma200": 27322,
+        "disparityPct": -10.34
+      },
+      {
+        "date": "2026-09-21",
+        "close": 24419,
+        "ma200": 27317,
+        "disparityPct": -10.61
+      },
+      {
+        "date": "2026-09-22",
+        "close": 24328,
+        "ma200": 27313,
+        "disparityPct": -10.93
+      },
+      {
+        "date": "2026-09-23",
+        "close": 24241,
+        "ma200": 27309,
+        "disparityPct": -11.23
+      },
+      {
+        "date": "2026-09-24",
+        "close": 24177,
+        "ma200": 27305,
+        "disparityPct": -11.46
+      },
+      {
+        "date": "2026-09-25",
+        "close": 24155,
+        "ma200": 27302,
+        "disparityPct": -11.53
+      },
+      {
+        "date": "2026-09-28",
+        "close": 24189,
+        "ma200": 27299,
+        "disparityPct": -11.39
+      },
+      {
+        "date": "2026-09-29",
+        "close": 24289,
+        "ma200": 27297,
+        "disparityPct": -11.02
+      },
+      {
+        "date": "2026-09-30",
+        "close": 24452,
+        "ma200": 27294,
+        "disparityPct": -10.41
+      },
+      {
+        "date": "2026-10-01",
+        "close": 24671,
+        "ma200": 27293,
+        "disparityPct": -9.61
+      },
+      {
+        "date": "2026-10-02",
+        "close": 24929,
+        "ma200": 27291,
+        "disparityPct": -8.66
+      },
+      {
+        "date": "2026-10-05",
+        "close": 25206,
+        "ma200": 27290,
+        "disparityPct": -7.64
+      },
+      {
+        "date": "2026-10-06",
+        "close": 25480,
+        "ma200": 27290,
+        "disparityPct": -6.63
+      },
+      {
+        "date": "2026-10-07",
+        "close": 25733,
+        "ma200": 27290,
+        "disparityPct": -5.7
+      },
+      {
+        "date": "2026-10-08",
+        "close": 25955,
+        "ma200": 27290,
+        "disparityPct": -4.89
+      },
+      {
+        "date": "2026-10-09",
+        "close": 26143,
+        "ma200": 27290,
+        "disparityPct": -4.2
+      },
+      {
+        "date": "2026-10-12",
+        "close": 26305,
+        "ma200": 27291,
+        "disparityPct": -3.61
+      },
+      {
+        "date": "2026-10-13",
+        "close": 26453,
+        "ma200": 27292,
+        "disparityPct": -3.08
+      },
+      {
+        "date": "2026-10-14",
+        "close": 26603,
+        "ma200": 27293,
+        "disparityPct": -2.53
+      },
+      {
+        "date": "2026-10-15",
+        "close": 26772,
+        "ma200": 27294,
+        "disparityPct": -1.91
+      },
+      {
+        "date": "2026-10-16",
+        "close": 26968,
+        "ma200": 27295,
+        "disparityPct": -1.2
+      },
+      {
+        "date": "2026-10-19",
+        "close": 27194,
+        "ma200": 27296,
+        "disparityPct": -0.37
+      },
+      {
+        "date": "2026-10-20",
+        "close": 27442,
+        "ma200": 27297,
+        "disparityPct": 0.53
+      },
+      {
+        "date": "2026-10-21",
+        "close": 27699,
+        "ma200": 27298,
+        "disparityPct": 1.47
+      },
+      {
+        "date": "2026-10-22",
+        "close": 27944,
+        "ma200": 27298,
+        "disparityPct": 2.36
+      },
+      {
+        "date": "2026-10-23",
+        "close": 28156,
+        "ma200": 27299,
+        "disparityPct": 3.14
+      },
+      {
+        "date": "2026-10-26",
+        "close": 28319,
+        "ma200": 27300,
+        "disparityPct": 3.73
+      },
+      {
+        "date": "2026-10-27",
+        "close": 28422,
+        "ma200": 27301,
+        "disparityPct": 4.11
+      },
+      {
+        "date": "2026-10-28",
+        "close": 28467,
+        "ma200": 27301,
+        "disparityPct": 4.27
+      },
+      {
+        "date": "2026-10-29",
+        "close": 28466,
+        "ma200": 27302,
+        "disparityPct": 4.26
+      },
+      {
+        "date": "2026-10-30",
+        "close": 28438,
+        "ma200": 27303,
+        "disparityPct": 4.16
+      },
+      {
+        "date": "2026-11-02",
+        "close": 28409,
+        "ma200": 27303,
+        "disparityPct": 4.05
+      },
+      {
+        "date": "2026-11-03",
+        "close": 28402,
+        "ma200": 27304,
+        "disparityPct": 4.02
+      },
+      {
+        "date": "2026-11-04",
+        "close": 28437,
+        "ma200": 27304,
+        "disparityPct": 4.15
+      },
+      {
+        "date": "2026-11-05",
+        "close": 28523,
+        "ma200": 27304,
+        "disparityPct": 4.46
+      },
+      {
+        "date": "2026-11-06",
+        "close": 28662,
+        "ma200": 27304,
+        "disparityPct": 4.97
+      },
+      {
+        "date": "2026-11-09",
+        "close": 28842,
+        "ma200": 27304,
+        "disparityPct": 5.63
+      },
+      {
+        "date": "2026-11-10",
+        "close": 29049,
+        "ma200": 27304,
+        "disparityPct": 6.39
+      },
+      {
+        "date": "2026-11-11",
+        "close": 29259,
+        "ma200": 27303,
+        "disparityPct": 7.16
+      },
+      {
+        "date": "2026-11-12",
+        "close": 29454,
+        "ma200": 27303,
+        "disparityPct": 7.88
+      },
+      {
+        "date": "2026-11-13",
+        "close": 29618,
+        "ma200": 27303,
+        "disparityPct": 8.48
+      },
+      {
+        "date": "2026-11-16",
+        "close": 29745,
+        "ma200": 27303,
+        "disparityPct": 8.95
+      },
+      {
+        "date": "2026-11-17",
+        "close": 29838,
+        "ma200": 27302,
+        "disparityPct": 9.29
+      },
+      {
+        "date": "2026-11-18",
+        "close": 29910,
+        "ma200": 27302,
+        "disparityPct": 9.55
+      },
+      {
+        "date": "2026-11-19",
+        "close": 29977,
+        "ma200": 27301,
+        "disparityPct": 9.8
+      },
+      {
+        "date": "2026-11-20",
+        "close": 30060,
+        "ma200": 27300,
+        "disparityPct": 10.11
+      },
+      {
+        "date": "2026-11-23",
+        "close": 30174,
+        "ma200": 27299,
+        "disparityPct": 10.53
+      },
+      {
+        "date": "2026-11-24",
+        "close": 30325,
+        "ma200": 27297,
+        "disparityPct": 11.09
+      },
+      {
+        "date": "2026-11-25",
+        "close": 30512,
+        "ma200": 27294,
+        "disparityPct": 11.79
+      },
+      {
+        "date": "2026-11-26",
+        "close": 30722,
+        "ma200": 27291,
+        "disparityPct": 12.57
+      },
+      {
+        "date": "2026-11-27",
+        "close": 30932,
+        "ma200": 27288,
+        "disparityPct": 13.36
+      },
+      {
+        "date": "2026-11-30",
+        "close": 31116,
+        "ma200": 27283,
+        "disparityPct": 14.05
+      },
+      {
+        "date": "2026-12-01",
+        "close": 31248,
+        "ma200": 27279,
+        "disparityPct": 14.55
+      },
+      {
+        "date": "2026-12-02",
+        "close": 31307,
+        "ma200": 27274,
+        "disparityPct": 14.79
+      },
+      {
+        "date": "2026-12-03",
+        "close": 31282,
+        "ma200": 27269,
+        "disparityPct": 14.72
+      },
+      {
+        "date": "2026-12-04",
+        "close": 31174,
+        "ma200": 27263,
+        "disparityPct": 14.35
+      },
+      {
+        "date": "2026-12-07",
+        "close": 30997,
+        "ma200": 27256,
+        "disparityPct": 13.72
+      },
+      {
+        "date": "2026-12-08",
+        "close": 30773,
+        "ma200": 27250,
+        "disparityPct": 12.93
+      },
+      {
+        "date": "2026-12-09",
+        "close": 30529,
+        "ma200": 27242,
+        "disparityPct": 12.07
+      },
+      {
+        "date": "2026-12-10",
+        "close": 30289,
+        "ma200": 27234,
+        "disparityPct": 11.22
+      },
+      {
+        "date": "2026-12-11",
+        "close": 30071,
+        "ma200": 27225,
+        "disparityPct": 10.45
+      },
+      {
+        "date": "2026-12-14",
+        "close": 29883,
+        "ma200": 27216,
+        "disparityPct": 9.8
+      },
+      {
+        "date": "2026-12-15",
+        "close": 29724,
+        "ma200": 27207,
+        "disparityPct": 9.25
+      },
+      {
+        "date": "2026-12-16",
+        "close": 29583,
+        "ma200": 27197,
+        "disparityPct": 8.77
+      },
+      {
+        "date": "2026-12-17",
+        "close": 29443,
+        "ma200": 27186,
+        "disparityPct": 8.3
+      },
+      {
+        "date": "2026-12-18",
+        "close": 29286,
+        "ma200": 27176,
+        "disparityPct": 7.76
+      },
+      {
+        "date": "2026-12-21",
+        "close": 29099,
+        "ma200": 27166,
+        "disparityPct": 7.12
+      },
+      {
+        "date": "2026-12-22",
+        "close": 28875,
+        "ma200": 27156,
+        "disparityPct": 6.33
+      },
+      {
+        "date": "2026-12-23",
+        "close": 28616,
+        "ma200": 27145,
+        "disparityPct": 5.42
       },
       {
         "date": "2026-12-24",
-        "value": 10039133,
-        "principal": 10000000,
-        "simpleReturnPct": 0.39,
-        "twrPct": 0.39,
-        "dailyChangePct": 0.39,
-        "nasdaqValue": 10045379,
-        "nasdaqReturnPct": 0.45,
-        "cdValue": 10001002,
-        "cdReturnPct": 0.01
+        "close": 28335,
+        "ma200": 27135,
+        "disparityPct": 4.42
       }
     ]
-  },
-  "liveMetrics": {
-    "stock1": {
-      "portfolio": {
-        "finalValue": 10038933,
-        "finalPrincipal": 10000000,
-        "totalReturnPct": 0.39,
-        "twrPct": 0.39,
-        "mddPct": 0,
-        "volatilityPct": null,
-        "startDate": "2026-12-24 (시가)",
-        "endDate": "2026-12-24",
-        "alphaVsNasdaqPct": -0.06,
-        "alphaVsCdPct": 0.38
-      },
-      "nasdaq100": {
-        "finalValue": 10045379,
-        "finalPrincipal": 10000000,
-        "totalReturnPct": 0.45,
-        "twrPct": 0.45,
-        "mddPct": 0,
-        "volatilityPct": null,
-        "startDate": "2026-12-24 (시가)",
-        "endDate": "2026-12-24",
-        "alphaVsNasdaqPct": 0,
-        "alphaVsCdPct": 0.44
-      },
-      "cdRate": {
-        "finalValue": 10001002,
-        "finalPrincipal": 10000000,
-        "totalReturnPct": 0.01,
-        "twrPct": 0.01,
-        "mddPct": 0,
-        "volatilityPct": null,
-        "startDate": "2026-12-24 (시가)",
-        "endDate": "2026-12-24",
-        "alphaVsNasdaqPct": -0.44,
-        "alphaVsCdPct": 0
-      }
-    },
-    "stock2": {
-      "portfolio": {
-        "finalValue": 10039133,
-        "finalPrincipal": 10000000,
-        "totalReturnPct": 0.39,
-        "twrPct": 0.39,
-        "mddPct": 0,
-        "volatilityPct": null,
-        "startDate": "2026-12-24 (시가)",
-        "endDate": "2026-12-24",
-        "alphaVsNasdaqPct": -0.06,
-        "alphaVsCdPct": 0.38
-      },
-      "nasdaq100": {
-        "finalValue": 10045379,
-        "finalPrincipal": 10000000,
-        "totalReturnPct": 0.45,
-        "twrPct": 0.45,
-        "mddPct": 0,
-        "volatilityPct": null,
-        "startDate": "2026-12-24 (시가)",
-        "endDate": "2026-12-24",
-        "alphaVsNasdaqPct": 0,
-        "alphaVsCdPct": 0.44
-      },
-      "cdRate": {
-        "finalValue": 10001002,
-        "finalPrincipal": 10000000,
-        "totalReturnPct": 0.01,
-        "twrPct": 0.01,
-        "mddPct": 0,
-        "volatilityPct": null,
-        "startDate": "2026-12-24 (시가)",
-        "endDate": "2026-12-24",
-        "alphaVsNasdaqPct": -0.44,
-        "alphaVsCdPct": 0
-      }
-    }
   }
 }

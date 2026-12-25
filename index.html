@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>연금저축 포트폴리오 트래커</title>
-  <meta name="description" content="12.24 오전(시가) 매수 기준 가상 1,000만 원 출발로 실시간 추적하는 연금저축 포트폴리오 대시보드" />
+  <meta name="description" content="12.24 오전(시가) 매수 기준 가상 1,000만 원 출발로 실시간 추적하는 70:20:10 연금저축 포트폴리오 및 200일선 추세 참고 모니터" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="assets/style.css" />
@@ -41,32 +41,19 @@
     <div id="errorBanner" class="error-banner hidden" role="alert"></div>
 
     <main id="dashboardContent">
-      <!-- KPI Cards -->
+      <!-- Top 4 KPI Cards -->
       <section class="kpi-grid" aria-label="핵심 성과 지표">
         <article class="kpi-card">
           <div class="kpi-head">
-            <span class="kpi-label">계좌 1 · 세액공제 X</span>
-            <span class="kpi-tag">거치식</span>
+            <span class="kpi-label">내 연금저축 (70:20:10)</span>
+            <span class="kpi-tag accent">거치식</span>
           </div>
-          <div id="kpiStock1Value" class="kpi-value">-</div>
+          <div id="kpiPortValue" class="kpi-value">-</div>
           <div class="kpi-sub">
-            <span id="kpiStock1Return" class="num">-</span>
-            <span id="kpiStock1Daily" class="kpi-daily">-</span>
+            <span id="kpiPortReturn" class="num">-</span>
+            <span id="kpiPortDaily" class="kpi-daily">-</span>
           </div>
-          <div id="kpiStock1Foot" class="kpi-foot">3년 주기 ISA 만기 이체</div>
-        </article>
-
-        <article class="kpi-card">
-          <div class="kpi-head">
-            <span class="kpi-label">계좌 2 · 세액공제 O</span>
-            <span class="kpi-tag accent">매월 적립식</span>
-          </div>
-          <div id="kpiStock2Value" class="kpi-value">-</div>
-          <div class="kpi-sub">
-            <span id="kpiStock2Return" class="num">-</span>
-            <span id="kpiStock2Twr" class="kpi-daily">-</span>
-          </div>
-          <div id="kpiStock2Foot" class="kpi-foot">누적 가상원금 -</div>
+          <div id="kpiPortFoot" class="kpi-foot">가상 원금 1,000만 원 기준</div>
         </article>
 
         <article class="kpi-card benchmark">
@@ -79,7 +66,7 @@
             <span id="kpiNasdaqReturn" class="num">-</span>
             <span id="kpiNasdaqDiff" class="kpi-daily">-</span>
           </div>
-          <div id="kpiNasdaqFoot" class="kpi-foot">12.24 이후 실시간 비교군 성과</div>
+          <div id="kpiNasdaqFoot" class="kpi-foot">ACE 미국나스닥100 · 실시간 비교</div>
         </article>
 
         <article class="kpi-card benchmark">
@@ -92,7 +79,20 @@
             <span id="kpiCdReturn" class="num">-</span>
             <span id="kpiCdDiff" class="kpi-daily">-</span>
           </div>
-          <div id="kpiCdFoot" class="kpi-foot">12.24 이후 실시간 비교군 성과</div>
+          <div id="kpiCdFoot" class="kpi-foot">KODEX CD금리액티브 · 실시간 비교</div>
+        </article>
+
+        <article class="kpi-card" id="kpiMaCard">
+          <div class="kpi-head">
+            <span class="kpi-label">200일선 추세 신호</span>
+            <span id="kpiMaTag" class="kpi-tag">추세 참고</span>
+          </div>
+          <div id="kpiMaSignal" class="kpi-value kpi-signal-text">-</div>
+          <div class="kpi-sub">
+            <span id="kpiMaDisparity" class="num">-</span>
+            <span id="kpiMaDays" class="kpi-daily">-</span>
+          </div>
+          <div id="kpiMaFoot" class="kpi-foot">ACE 미국나스닥100 기준</div>
         </article>
       </section>
 
@@ -104,14 +104,7 @@
               실시간 자산 추이 비교
               <span id="liveCountBadge" class="mini-count">1일</span>
             </h2>
-            <p id="chartSubtitle" class="panel-subtitle">12.24 오전(시가) 매수 기준 가상 1,000만 원 출발 · 평일 장중 30분 / 장 마감 16:05 KST 자동 갱신</p>
-          </div>
-          <div class="chart-controls">
-            <div class="segmented compact" role="group" aria-label="비교 모드 선택">
-              <button type="button" class="seg-btn active" data-mode="stock1">계좌 1 (거치식) vs 비교군</button>
-              <button type="button" class="seg-btn" data-mode="stock2">계좌 2 (적립식) vs 비교군</button>
-              <button type="button" class="seg-btn" data-mode="all">전체 함께 보기</button>
-            </div>
+            <p id="chartSubtitle" class="panel-subtitle">내 포트폴리오 (70:20:10) vs 나스닥100 100% vs CD금리 안전자산 · 12.24 오전(시가) 가상 1,000만 원 출발</p>
           </div>
         </div>
 
@@ -139,33 +132,33 @@
         </div>
       </section>
 
-      <!-- Account Detail Cards -->
-      <section class="accounts-grid" aria-label="계좌별 상세 구성">
-        <!-- Account 1 -->
-        <article class="panel account-card" id="account1Panel">
+      <!-- 2-Column Detail Grid: Portfolio Breakdown + 200MA Trend Monitor -->
+      <section class="detail-grid" aria-label="포트폴리오 상세 및 200일선 추세 참고 모니터">
+        <!-- Left: Single Portfolio Allocation -->
+        <article class="panel detail-card">
           <div class="account-head">
             <div>
               <div class="account-title-line">
-                <h2>계좌 1 (세액공제 X)</h2>
-                <span class="kpi-tag">거치식</span>
+                <h2>포트폴리오 구성</h2>
+                <span class="kpi-tag accent">거치식 · 70:20:10</span>
               </div>
-              <p class="panel-subtitle">3년 주기 ISA 만기 이체 · 목표 비중 70 : 20 : 10</p>
+              <p class="panel-subtitle">연금저축 70:20:10 거치식 · 실제 금액 비공개 환산</p>
             </div>
             <div class="account-summary-right">
-              <div id="acc1SummaryValue" class="summary-val">-</div>
-              <div id="acc1SummaryRet" class="summary-ret">-</div>
+              <div id="portSummaryValue" class="summary-val">-</div>
+              <div id="portSummaryRet" class="summary-ret">-</div>
             </div>
           </div>
 
           <div class="alloc-visual">
             <div class="doughnut-box">
-              <canvas id="doughnutStock1"></canvas>
+              <canvas id="doughnutPortfolio"></canvas>
               <div class="doughnut-center">
                 <span>목표 비중</span>
                 <strong>70:20:10</strong>
               </div>
             </div>
-            <div id="driftBarsStock1" class="drift-bars"></div>
+            <div id="driftBarsPortfolio" class="drift-bars"></div>
           </div>
 
           <div class="table-wrap">
@@ -179,59 +172,55 @@
                   <th class="right">수익률</th>
                 </tr>
               </thead>
-              <tbody id="holdingsStock1"></tbody>
+              <tbody id="holdingsPortfolio"></tbody>
             </table>
           </div>
-          <div id="eventsStock1" class="event-log hidden"></div>
+          <div id="eventsPortfolio" class="event-log hidden"></div>
         </article>
 
-        <!-- Account 2 -->
-        <article class="panel account-card" id="account2Panel">
+        <!-- Right: 200-Day Moving Average Trend Reference Monitor -->
+        <article class="panel detail-card">
           <div class="account-head">
             <div>
               <div class="account-title-line">
-                <h2>계좌 2 (세액공제 O)</h2>
-                <span class="kpi-tag accent">매월 적립식</span>
+                <h2>200일선 추세 참고 모니터</h2>
+                <span class="kpi-tag">시장 추세 참고</span>
               </div>
-              <p class="panel-subtitle">매월 25일 비율 환산 자동 적립 · 70 : 20 : 10</p>
-            </div>
-            <div class="account-summary-right">
-              <div id="acc2SummaryValue" class="summary-val">-</div>
-              <div id="acc2SummaryRet" class="summary-ret">-</div>
+              <p id="maSubtitle" class="panel-subtitle">ACE 미국나스닥100 (367380) 종가 vs 200일 이동평균선</p>
             </div>
           </div>
 
-          <div class="dca-pill-row">
-            <span class="dca-badge">자동 적립 시뮬레이션 · 매월 25일 (70:20:10)</span>
-            <span id="dcaPrincipalText" class="dca-meta">누적 가상원금 -</span>
-          </div>
-
-          <div class="alloc-visual">
-            <div class="doughnut-box">
-              <canvas id="doughnutStock2"></canvas>
-              <div class="doughnut-center">
-                <span>목표 비중</span>
-                <strong>70:20:10</strong>
-              </div>
+          <div id="maSignalBanner" class="signal-banner signal-hold">
+            <div class="signal-banner-top">
+              <span id="maSignalBadge" class="signal-badge">-</span>
+              <span id="maLastCross" class="signal-cross">-</span>
             </div>
-            <div id="driftBarsStock2" class="drift-bars"></div>
+            <p id="maSignalAction" class="signal-action">-</p>
           </div>
 
-          <div class="table-wrap">
-            <table class="data-table compact">
-              <thead>
-                <tr>
-                  <th>종목명</th>
-                  <th class="right">현재가</th>
-                  <th class="right">비중 (목표)</th>
-                  <th class="right">가상 평가액</th>
-                  <th class="right">수익률</th>
-                </tr>
-              </thead>
-              <tbody id="holdingsStock2"></tbody>
-            </table>
+          <div class="ma-stats-grid">
+            <div class="ma-stat-box">
+              <span class="ma-stat-label">현재가</span>
+              <strong id="maCurrentPrice" class="ma-stat-val">-</strong>
+            </div>
+            <div class="ma-stat-box">
+              <span id="maPeriodLabel" class="ma-stat-label">200일선</span>
+              <strong id="maLinePrice" class="ma-stat-val">-</strong>
+            </div>
+            <div class="ma-stat-box">
+              <span class="ma-stat-label">이격도 / 연속일</span>
+              <strong id="maDisparityStat" class="ma-stat-val">-</strong>
+            </div>
           </div>
-          <div id="eventsStock2" class="event-log hidden"></div>
+
+          <div class="ma-chart-wrapper">
+            <canvas id="ma200Chart" aria-label="200일 이동평균선 추세 차트"></canvas>
+          </div>
+
+          <div class="rules-box" id="maRulesBox">
+            <h4>운용 및 리밸런싱 기준</h4>
+            <ul id="maRulesList"></ul>
+          </div>
         </article>
       </section>
 
@@ -248,7 +237,7 @@
     <footer class="site-footer">
       <p>
         <strong>프라이버시 안내:</strong>
-        이 페이지의 모든 평가액·원금·적립금은 <strong>12.24 오전(시가) 매수 기준 가상 1,000만 원 출발</strong>로 비례 환산되어 표시됩니다.
+        이 페이지의 모든 평가액·원금은 <strong>12.24 오전(시가) 매수 기준 가상 1,000만 원 출발</strong>로 비례 환산되어 표시됩니다.
         실제 계좌번호, 증권사, 보유 금액, 보유 수량은 코드와 공개 데이터에 일절 저장되지 않습니다.
       </p>
       <p class="footer-sub">

@@ -72,7 +72,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
 }
 
 async function fetchNaverSeries(code) {
-  const url = `https://fchart.stock.naver.com/siseJson.naver?symbol=${code}&requestType=0&count=300&timeframe=day`;
+  const url = `https://fchart.stock.naver.com/siseJson.naver?symbol=${code}&requestType=0&count=450&timeframe=day`;
   const res = await fetchWithTimeout(url, {
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; PensionTrackerBot/1.0)',
@@ -154,7 +154,7 @@ async function fetchSeriesWithFallback(code) {
   }
 }
 
-function generateTradingDays(endDateStr, count = 5) {
+function generateTradingDays(endDateStr, count = 450) {
   const dates = [];
   const cursor = new Date(`${endDateStr}T12:00:00Z`);
   while (dates.length < count) {
@@ -171,28 +171,38 @@ function buildOfflineSeedSeries(config) {
   const endDate = /^\d{4}-\d{2}-\d{2}$/.test(config.meta.anchorDate || '')
     ? config.meta.anchorDate
     : '2026-12-24';
-  const dates = generateTradingDays(endDate, 5);
-  const targets = {
-    '367380': config.etfs['367380'].seedPrice,
-    '458730': config.etfs['458730'].seedPrice,
-    '411060': config.etfs['411060'].seedPrice,
-    '459580': config.benchmarks.cdRate.seedPrice,
-  };
-  const stepFactors = [0.996, 0.9985, 0.999, 0.9995, 1.0];
-  const openFactors = {
-    '367380': 0.9955,
-    '458730': 0.998,
-    '411060': 0.9965,
-    '459580': 0.9999,
+  const count = 450;
+  const dates = generateTradingDays(endDate, count);
+  const profiles = {
+    '367380': { target: config.etfs['367380'].seedPrice, annualDrift: 0.16, vol: 0.011, phase: 0.4, openFactor: 0.9955 },
+    '458730': { target: config.etfs['458730'].seedPrice, annualDrift: 0.075, vol: 0.0065, phase: 1.7, openFactor: 0.998 },
+    '411060': { target: config.etfs['411060'].seedPrice, annualDrift: 0.13, vol: 0.008, phase: 2.9, openFactor: 0.9965 },
+    '459580': { target: config.benchmarks.cdRate.seedPrice, annualDrift: 0.031, vol: 0.0001, phase: 0.1, openFactor: 0.9999 },
   };
 
   const seriesMap = {};
   for (const code of ALL_CODES) {
-    const target = targets[code];
-    const openFactor = openFactors[code] || 1.0;
+    const p = profiles[code];
+    const raw = new Array(count);
+    raw[0] = 100;
+    const dailyDrift = p.annualDrift / 252;
+
+    for (let i = 1; i < count; i++) {
+      let shock = 0;
+      if (code !== '459580') {
+        const w1 = Math.sin(i * 0.065 + p.phase) * 0.55;
+        const w2 = Math.cos(i * 0.19 + p.phase * 1.4) * 0.35;
+        const w3 = Math.sin(i * 0.47 + p.phase * 0.8) * 0.32;
+        const dip = code === '367380' && i > 260 && i < 292 ? -0.45 : 0;
+        shock = (w1 + w2 + w3 + dip) * p.vol;
+      }
+      raw[i] = raw[i - 1] * (1 + dailyDrift + shock);
+    }
+
+    const scale = p.target / raw[count - 1];
     seriesMap[code] = dates.map((date, idx) => {
-      const close = idx === dates.length - 1 ? target : round(target * stepFactors[idx], 0);
-      const open = idx === dates.length - 1 ? round(target * openFactor, 0) : close;
+      const close = idx === count - 1 ? p.target : round(raw[idx] * scale, 0);
+      const open = idx === count - 1 ? round(p.target * p.openFactor, 0) : close;
       return { date, open, close };
     });
   }
@@ -283,12 +293,12 @@ function cloneHoldings(holdings) {
   return copy;
 }
 
-function initializeHoldingsForAnchor(accountCfg, anchorPrices) {
-  const principal = Number(accountCfg.initialVirtualPrincipal || 10000000);
-  if (accountCfg.initialWeights && typeof accountCfg.initialWeights === 'object') {
+function initializeHoldingsForAnchor(portfolioCfg, anchorPrices) {
+  const principal = Number(portfolioCfg.initialVirtualPrincipal || 10000000);
+  if (portfolioCfg.initialWeights && typeof portfolioCfg.initialWeights === 'object') {
     const holdings = {};
     for (const code of PORTFOLIO_CODES) {
-      const weight = Number(accountCfg.initialWeights[code] || 0);
+      const weight = Number(portfolioCfg.initialWeights[code] || 0);
       const price = anchorPrices[code];
       holdings[code] = {
         virtualShares: price > 0 ? (principal * weight) / price : 0,
@@ -297,7 +307,7 @@ function initializeHoldingsForAnchor(accountCfg, anchorPrices) {
     }
     return holdings;
   }
-  return cloneHoldings(accountCfg.holdings);
+  return cloneHoldings(portfolioCfg.holdings);
 }
 
 function computeHoldingsValue(holdings, prices) {
@@ -341,34 +351,6 @@ function rebalanceHoldings(holdings, targetWeights, prices) {
   }
 }
 
-function buildDcaScheduleMap(rows, startIndex, dayOfMonth, monthlyDefaultAmount, overrides = {}, skipStartMonth = true) {
-  const schedule = new Map();
-  const startMonth = rows[startIndex]?.date.slice(0, 7);
-  const triggeredMonths = new Set();
-
-  for (let i = startIndex; i < rows.length; i++) {
-    const date = rows[i].date;
-    const month = date.slice(0, 7);
-    const day = Number(date.slice(8, 10));
-    if (skipStartMonth && month === startMonth) continue;
-    if (triggeredMonths.has(month)) continue;
-    if (day >= dayOfMonth) {
-      const override = overrides[month];
-      const amount = override?.virtualAmount != null ? Number(override.virtualAmount) : Number(monthlyDefaultAmount);
-      if (Number.isFinite(amount) && amount > 0) {
-        schedule.set(date, {
-          month,
-          amount,
-          note: override?.note || '정기 적립',
-          isOverride: override?.virtualAmount != null,
-        });
-      }
-      triggeredMonths.add(month);
-    }
-  }
-  return schedule;
-}
-
 function computeRiskMetrics(values, principals, dates) {
   if (!values.length) {
     return {
@@ -401,11 +383,8 @@ function computeRiskMetrics(values, principals, dates) {
     }
   }
 
+  const mddPct = dailyReturns.length >= 1 ? round(maxDrawdown * 100, 2) : null;
   let volatilityPct = null;
-  let mddPct = null;
-  if (dailyReturns.length >= 1) {
-    mddPct = round(maxDrawdown * 100, 2);
-  }
   if (dailyReturns.length >= 2) {
     const mean = dailyReturns.reduce((a, b) => a + b, 0) / dailyReturns.length;
     const variance =
@@ -429,7 +408,7 @@ function computeRiskMetrics(values, principals, dates) {
   };
 }
 
-function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
+function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
   let startIdx = rows.findIndex((r) => r.date >= anchorDate);
   if (startIdx < 0) startIdx = rows.length - 1;
   const trackingRows = rows.slice(startIdx);
@@ -441,13 +420,12 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
     entryPrices[code] = Number.isFinite(openVal) && openVal > 0 ? openVal : trackingRows[0].prices[code];
   }
 
-  const holdings = initializeHoldingsForAnchor(accountCfg, entryPrices);
-  const initialPrincipal = Number(accountCfg.initialVirtualPrincipal || 10000000);
+  const holdings = initializeHoldingsForAnchor(portfolioCfg, entryPrices);
+  const initialPrincipal = Number(portfolioCfg.initialVirtualPrincipal || 10000000);
   const anchorValue = computeHoldingsValue(holdings, entryPrices);
   const nasdaqPrice0 = entryPrices['367380'];
   const cdPrice0 = entryPrices['459580'];
 
-  // All strategies start from the exact same virtual 10,000,000 KRW line at anchorDate morning open
   let nasdaqShares = anchorValue / nasdaqPrice0;
   let cdShares = anchorValue / cdPrice0;
 
@@ -455,19 +433,8 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
   let twrFactor = 1.0;
   let prevValue = anchorValue;
 
-  const dcaSchedule = accountCfg.dca?.enabled
-    ? buildDcaScheduleMap(
-        trackingRows,
-        0,
-        accountCfg.dca.dayOfMonth || 25,
-        accountCfg.dca.monthlyVirtualAmount || 0,
-        accountCfg.monthlyOverrides || {},
-        true
-      )
-    : new Map();
-
   const txByDate = new Map();
-  for (const tx of accountCfg.transactions || []) {
+  for (const tx of portfolioCfg.transactions || []) {
     if (!tx?.date) continue;
     const list = txByDate.get(tx.date) || [];
     list.push(tx);
@@ -494,22 +461,6 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
   for (let i = 0; i < trackingRows.length; i++) {
     const row = trackingRows[i];
     let cashFlow = 0;
-
-    const dcaEvent = dcaSchedule.get(row.date);
-    if (dcaEvent) {
-      const alloc = accountCfg.dca.allocation || targetWeights;
-      buyByAllocation(holdings, dcaEvent.amount, alloc, row.prices);
-      nasdaqShares += dcaEvent.amount / row.prices['367380'];
-      cdShares += dcaEvent.amount / row.prices['459580'];
-      principal += dcaEvent.amount;
-      cashFlow += dcaEvent.amount;
-      appliedEvents.push({
-        date: row.date,
-        type: 'dca',
-        virtualAmount: round(dcaEvent.amount, 0),
-        note: dcaEvent.note,
-      });
-    }
 
     const txs = txByDate.get(row.date) || [];
     for (const tx of txs) {
@@ -596,10 +547,17 @@ function simulateLiveAccount(accountCfg, targetWeights, rows, anchorDate) {
     },
   };
 
-  return { holdings, principal, series, appliedEvents, metrics, tradingDayCount: trackingRows.length };
+  return {
+    holdings,
+    principal,
+    series,
+    appliedEvents,
+    metrics,
+    tradingDayCount: trackingRows.length,
+  };
 }
 
-function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices) {
+function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices, weightDriftAlertPct = 5.0) {
   const rows = [];
   let totalCost = 0;
   let totalValue = 0;
@@ -634,7 +592,7 @@ function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices) {
     const driftPct = weightPct - row.targetWeightPct;
     row.weightPct = round(weightPct, 2);
     row.driftPct = round(driftPct, 2);
-    row.needsRebalance = Math.abs(driftPct) >= 3.0;
+    row.needsRebalance = Math.abs(driftPct) >= weightDriftAlertPct;
   }
 
   return {
@@ -646,10 +604,124 @@ function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices) {
   };
 }
 
+function computeMa200Monitor(config, alignedRows) {
+  const rule = config.rebalanceRule || {};
+  const refCode = rule.referenceCode || '367380';
+  const refInfo = config.etfs[refCode] || config.benchmarks.nasdaq100;
+  const maPeriod = Number(rule.maPeriod || 200);
+  const confirmDays = Number(rule.confirmDays || 3);
+  const cautionBandPct = Number(rule.cautionBandPct ?? 2.0);
+  const weightDriftAlertPct = Number(rule.weightDriftAlertPct ?? 5.0);
+
+  const closes = alignedRows.map((r) => r.prices[refCode]);
+  const fullMaSeries = [];
+  let rollingSum = 0;
+
+  for (let i = 0; i < alignedRows.length; i++) {
+    rollingSum += closes[i];
+    if (i >= maPeriod) {
+      rollingSum -= closes[i - maPeriod];
+    }
+    if (i >= maPeriod - 1) {
+      const ma = rollingSum / maPeriod;
+      const close = closes[i];
+      const disparityPct = ma > 0 ? ((close - ma) / ma) * 100 : 0;
+      fullMaSeries.push({
+        date: alignedRows[i].date,
+        close: round(close, 0),
+        ma200: round(ma, 0),
+        disparityPct: round(disparityPct, 2),
+      });
+    }
+  }
+
+  if (!fullMaSeries.length) {
+    return null;
+  }
+
+  const latest = fullMaSeries[fullMaSeries.length - 1];
+  const isAbove = latest.close >= latest.ma200;
+
+  let consecutiveDays = 0;
+  for (let i = fullMaSeries.length - 1; i >= 0; i--) {
+    const ptAbove = fullMaSeries[i].close >= fullMaSeries[i].ma200;
+    if (ptAbove === isAbove) {
+      consecutiveDays++;
+    } else {
+      break;
+    }
+  }
+
+  let lastCross = null;
+  for (let i = fullMaSeries.length - 1; i >= 1; i--) {
+    const currAbove = fullMaSeries[i].close >= fullMaSeries[i].ma200;
+    const prevAbove = fullMaSeries[i - 1].close >= fullMaSeries[i - 1].ma200;
+    if (currAbove !== prevAbove) {
+      lastCross = {
+        date: fullMaSeries[i].date,
+        type: currAbove ? 'golden' : 'dead',
+      };
+      break;
+    }
+  }
+
+  let signal;
+  if (!isAbove && consecutiveDays >= confirmDays) {
+    signal = {
+      level: 'defensive',
+      badge: '하락 추세 구간',
+      action: `${maPeriod}일선 ${confirmDays}거래일 연속 하향 이탈 · 비중 괴리(±${weightDriftAlertPct}%p) 점검 구간`,
+    };
+  } else if (!isAbove) {
+    signal = {
+      level: 'caution',
+      badge: `${maPeriod}일선 이탈 관찰`,
+      action: `${maPeriod}일선 하향 이탈 ${consecutiveDays}일차 (단기 변동 관찰 구간)`,
+    };
+  } else if (latest.disparityPct <= cautionBandPct) {
+    signal = {
+      level: 'caution',
+      badge: `${maPeriod}일선 근접 주의`,
+      action: `${maPeriod}일선 상회 중 (이격도 +${cautionBandPct}% 이내 근접 · 추세 주시)`,
+    };
+  } else {
+    signal = {
+      level: 'hold',
+      badge: `상승 추세 (${maPeriod}일선 상회)`,
+      action: `${maPeriod}일선 ${consecutiveDays}거래일 연속 상회 · 기본 70:20:10 비중 유지`,
+    };
+  }
+
+  return {
+    code: refCode,
+    name: refInfo.name,
+    shortName: refInfo.shortName,
+    strategy: rule.strategy || 'trend_200ma',
+    strategyLabel: rule.strategyLabel || `${maPeriod}일선 추세 참고`,
+    maPeriod,
+    confirmDays,
+    cautionBandPct,
+    weightDriftAlertPct,
+    currentPrice: latest.close,
+    ma200: latest.ma200,
+    disparityPct: latest.disparityPct,
+    isAbove,
+    consecutiveDays,
+    lastCross,
+    signal,
+    series: fullMaSeries.slice(-250),
+  };
+}
+
 async function main() {
   const config = await readJsonSafe(CONFIG_PATH);
   if (!config) {
     throw new Error(`Missing config file: ${CONFIG_PATH}`);
+  }
+
+  const portfolioCfg = config.portfolio || config.accounts?.stock1;
+  if (!portfolioCfg) {
+    throw new Error('Missing portfolio configuration in data/config.json');
   }
 
   const prevState = await readJsonSafe(LIVE_STATE_PATH, null);
@@ -657,6 +729,7 @@ async function main() {
     PORTFOLIO_CODES.map((code) => [code, config.etfs[code].targetWeight])
   );
   const basePrincipal = Number(config.meta.baseVirtualPrincipal || 10000000);
+  const weightDriftAlertPct = Number(config.rebalanceRule?.weightDriftAlertPct ?? 5.0);
 
   let dataMode = 'seed_preview';
   let sourceByCode = {};
@@ -719,14 +792,10 @@ async function main() {
     );
   }
 
-  const stock1Live = simulateLiveAccount(config.accounts.stock1, targetWeights, alignedRows, anchorDate);
-  const stock2Live = simulateLiveAccount(config.accounts.stock2, targetWeights, alignedRows, anchorDate);
-
-  const stock1Snapshot = buildHoldingsSnapshot(config, stock1Live.holdings, latestRow.prices, prevRow.prices);
-  const stock2Snapshot = buildHoldingsSnapshot(config, stock2Live.holdings, latestRow.prices, prevRow.prices);
-
-  const stock1Last = stock1Live.series[stock1Live.series.length - 1];
-  const stock2Last = stock2Live.series[stock2Live.series.length - 1];
+  const live = simulateLivePortfolio(portfolioCfg, targetWeights, alignedRows, anchorDate);
+  const snapshot = buildHoldingsSnapshot(config, live.holdings, latestRow.prices, prevRow.prices, weightDriftAlertPct);
+  const lastPoint = live.series[live.series.length - 1];
+  const ma200Monitor = computeMa200Monitor(config, alignedRows);
 
   const etfPrices = {};
   for (const code of ALL_CODES) {
@@ -744,9 +813,6 @@ async function main() {
     };
   }
 
-  const stock1DailyChangePct = stock1Last.dailyChangePct;
-  const stock2DailyChangePct = stock2Last.dailyChangePct;
-
   const dashboard = {
     meta: {
       title: config.meta.title,
@@ -755,68 +821,38 @@ async function main() {
       latestTradingDate: latestRow.date,
       anchorDate,
       dataMode,
-      livePointCount: stock1Live.tradingDayCount,
+      livePointCount: live.tradingDayCount,
       sources: sourceByCode,
     },
     etfPrices,
     benchmarks: config.benchmarks,
-    accounts: {
-      stock1: {
-        id: 'stock1',
-        label: config.accounts.stock1.label,
-        subtitle: config.accounts.stock1.subtitle,
-        type: config.accounts.stock1.type,
-        virtualPrincipal: round(stock1Live.principal, 0),
-        virtualValue: stock1Snapshot.totalValue,
-        virtualProfit: round(stock1Snapshot.totalValue - stock1Live.principal, 0),
-        simpleReturnPct: round(((stock1Snapshot.totalValue - stock1Live.principal) / stock1Live.principal) * 100, 2),
-        twrPct: stock1Last.twrPct,
-        dailyChangePct: stock1DailyChangePct,
-        dca: { enabled: false },
-        holdings: stock1Snapshot.items,
-        appliedEvents: stock1Live.appliedEvents.slice(-6).reverse(),
-      },
-      stock2: {
-        id: 'stock2',
-        label: config.accounts.stock2.label,
-        subtitle: config.accounts.stock2.subtitle,
-        type: config.accounts.stock2.type,
-        virtualPrincipal: round(stock2Live.principal, 0),
-        virtualValue: stock2Snapshot.totalValue,
-        virtualProfit: round(stock2Snapshot.totalValue - stock2Live.principal, 0),
-        simpleReturnPct: round(((stock2Snapshot.totalValue - stock2Live.principal) / stock2Live.principal) * 100, 2),
-        twrPct: stock2Last.twrPct,
-        dailyChangePct: stock2DailyChangePct,
-        dca: {
-          enabled: true,
-          dayOfMonth: config.accounts.stock2.dca.dayOfMonth,
-          monthlyVirtualAmount: config.accounts.stock2.dca.monthlyVirtualAmount,
-          allocation: config.accounts.stock2.dca.allocation,
-        },
-        holdings: stock2Snapshot.items,
-        appliedEvents: stock2Live.appliedEvents.slice(-6).reverse(),
-        overridesCount: Object.keys(config.accounts.stock2.monthlyOverrides || {}).length,
-      },
+    portfolio: {
+      label: portfolioCfg.label,
+      subtitle: portfolioCfg.subtitle,
+      virtualPrincipal: round(live.principal, 0),
+      virtualValue: snapshot.totalValue,
+      virtualProfit: round(snapshot.totalValue - live.principal, 0),
+      simpleReturnPct: round(((snapshot.totalValue - live.principal) / live.principal) * 100, 2),
+      twrPct: lastPoint.twrPct,
+      dailyChangePct: lastPoint.dailyChangePct,
+      weightDriftAlertPct,
+      holdings: snapshot.items,
+      appliedEvents: live.appliedEvents.slice(-6).reverse(),
     },
-    liveSeries: {
-      stock1: stock1Live.series,
-      stock2: stock2Live.series,
-    },
-    liveMetrics: {
-      stock1: stock1Live.metrics,
-      stock2: stock2Live.metrics,
-    },
+    liveSeries: live.series,
+    liveMetrics: live.metrics,
+    ma200Monitor,
   };
 
   await fs.writeFile(DASHBOARD_PATH, JSON.stringify(dashboard, null, 2) + '\n', 'utf8');
   console.log(`Generated ${DASHBOARD_PATH}`);
-  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, days=${stock1Live.tradingDayCount}, points=${stock1Live.series.length}`);
-  console.log(
-    `  stock1: value=${dashboard.accounts.stock1.virtualValue.toLocaleString()} (${dashboard.accounts.stock1.simpleReturnPct}%)`
-  );
-  console.log(
-    `  stock2: value=${dashboard.accounts.stock2.virtualValue.toLocaleString()} (${dashboard.accounts.stock2.simpleReturnPct}%)`
-  );
+  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, days=${live.tradingDayCount}, points=${live.series.length}`);
+  console.log(`  portfolio: value=${dashboard.portfolio.virtualValue.toLocaleString()} (${dashboard.portfolio.simpleReturnPct}%)`);
+  if (ma200Monitor) {
+    console.log(
+      `  ma200: close=${ma200Monitor.currentPrice.toLocaleString()}, ma=${ma200Monitor.ma200.toLocaleString()}, disp=${ma200Monitor.disparityPct}%, days=${ma200Monitor.consecutiveDays}, signal=${ma200Monitor.signal.level}`
+    );
+  }
 }
 
 main().catch((err) => {

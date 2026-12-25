@@ -19,6 +19,7 @@
   --purple: #a855f7;
   --green: #10b981;
   --amber: #f59e0b;
+  --danger: #ef4444;
   --slate: #64748b;
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   --radius: 16px;
@@ -153,64 +154,6 @@ body {
   gap: 10px;
 }
 
-.segmented {
-  display: inline-flex;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 4px;
-  gap: 2px;
-}
-
-.segmented.compact {
-  padding: 3px;
-  border-radius: 10px;
-}
-
-.seg-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  padding: 7px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.segmented.compact .seg-btn {
-  font-size: 0.8rem;
-  padding: 6px 10px;
-}
-
-.seg-btn:hover {
-  color: var(--text);
-}
-
-.seg-btn.active {
-  background: var(--accent);
-  color: #ffffff;
-}
-
-.mini-count {
-  font-size: 0.7rem;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: inherit;
-}
-
-.seg-btn:not(.active) .mini-count {
-  background: rgba(148, 163, 184, 0.16);
-}
-
 .icon-btn {
   width: 40px;
   height: 40px;
@@ -297,6 +240,21 @@ body {
   color: var(--text-muted);
 }
 
+.kpi-tag.hold {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+.kpi-tag.caution {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.kpi-tag.defensive {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
 [data-theme="light"] .kpi-tag.accent {
   color: #1d4ed8;
 }
@@ -305,11 +263,28 @@ body {
   color: #7e22ce;
 }
 
+[data-theme="light"] .kpi-tag.hold {
+  color: #047857;
+}
+
+[data-theme="light"] .kpi-tag.caution {
+  color: #b45309;
+}
+
+[data-theme="light"] .kpi-tag.defensive {
+  color: #b91c1c;
+}
+
 .kpi-value {
-  font-size: 1.55rem;
+  font-size: 1.52rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+
+.kpi-signal-text {
+  font-size: 1.18rem;
+  line-height: 1.35;
 }
 
 .kpi-sub {
@@ -364,6 +339,9 @@ body {
   font-size: 1.12rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .panel-subtitle {
@@ -372,11 +350,17 @@ body {
   color: var(--text-muted);
 }
 
-.chart-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+.mini-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #60a5fa;
+}
+
+[data-theme="light"] .mini-count {
+  color: #1d4ed8;
 }
 
 .info-notice {
@@ -481,15 +465,14 @@ body {
   color: #b45309;
 }
 
-/* Accounts Grid */
-.accounts-grid {
+/* 2-Column Detail Grid */
+.detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
-.account-card {
-  margin-bottom: 18px;
+.detail-card {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -522,33 +505,6 @@ body {
 .summary-ret {
   font-size: 0.88rem;
   font-weight: 700;
-}
-
-.dca-pill-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.2);
-  font-size: 0.8rem;
-}
-
-.dca-badge {
-  font-weight: 700;
-  color: #60a5fa;
-}
-
-[data-theme="light"] .dca-badge {
-  color: #1d4ed8;
-}
-
-.dca-meta {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .alloc-visual {
@@ -676,6 +632,134 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 200MA Rebalancing Monitor */
+.signal-banner {
+  border-radius: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+}
+
+.signal-banner.signal-hold {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.signal-banner.signal-caution {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.34);
+}
+
+.signal-banner.signal-defensive {
+  background: rgba(239, 68, 68, 0.11);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.signal-banner-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.signal-badge {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.signal-hold .signal-badge {
+  color: #34d399;
+}
+
+.signal-caution .signal-badge {
+  color: #fbbf24;
+}
+
+.signal-defensive .signal-badge {
+  color: #f87171;
+}
+
+[data-theme="light"] .signal-hold .signal-badge {
+  color: #047857;
+}
+
+[data-theme="light"] .signal-caution .signal-badge {
+  color: #b45309;
+}
+
+[data-theme="light"] .signal-defensive .signal-badge {
+  color: #b91c1c;
+}
+
+.signal-cross {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.signal-action {
+  margin: 6px 0 0;
+  font-size: 0.83rem;
+  color: var(--text);
+}
+
+.ma-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ma-stat-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ma-stat-label {
+  font-size: 0.74rem;
+  color: var(--text-subtle);
+}
+
+.ma-stat-val {
+  font-size: 0.96rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ma-chart-wrapper {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+
+.rules-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: auto;
+}
+
+.rules-box h4 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.rules-box ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* Ticker Grid */
 .ticker-grid {
   display: grid;
@@ -745,7 +829,7 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .accounts-grid {
+  .detail-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -756,7 +840,8 @@ body {
   }
 
   .kpi-grid,
-  .ticker-grid {
+  .ticker-grid,
+  .ma-stats-grid {
     grid-template-columns: 1fr;
   }
 
