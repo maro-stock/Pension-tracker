@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "title": "연금저축 포트폴리오 트래커",
+    "baseVirtualPrincipal": 10000000,
+    "repo": "maro-stock/Pension-tracker",
+    "anchorDate": "auto"
+  },
+  "etfs": {
+    "367380": {
+      "name": "ACE 미국나스닥100",
+      "shortName": "나스닥100",
+      "targetWeight": 0.7,
+      "seedPrice": 28335,
+      "color": "#3b82f6"
+    },
+    "458730": {
+      "name": "TIGER 미국배당다우존스",
+      "shortName": "미국배당다우",
+      "targetWeight": 0.2,
+      "seedPrice": 14710,
+      "color": "#10b981"
+    },
+    "411060": {
+      "name": "ACE KRX금현물",
+      "shortName": "KRX금현물",
+      "targetWeight": 0.1,
+      "seedPrice": 21920,
+      "color": "#f59e0b"
+    }
+  },
+  "benchmarks": {
+    "nasdaq100": {
+      "code": "367380",
+      "name": "ACE 미국나스닥100 (100%)",
+      "shortName": "나스닥100 100%",
+      "seedPrice": 28335,
+      "color": "#a855f7"
+    },
+    "cdRate": {
+      "code": "459580",
+      "name": "KODEX CD금리액티브 (안전자산)",
+      "shortName": "CD금리 안전자산",
+      "seedPrice": 1058000,
+      "color": "#64748b"
+    }
+  },
+  "accounts": {
+    "stock1": {
+      "label": "계좌 1 (세액공제 X)",
+      "subtitle": "3년 주기 ISA 만기 이체 · 거치식 운용",
+      "type": "lump_sum",
+      "initialVirtualPrincipal": 10000000,
+      "holdings": {
+        "367380": {
+          "virtualShares": 253.980245,
+          "avgCost": 26140.52
+        },
+        "458730": {
+          "virtualShares": 148.574252,
+          "avgCost": 14685.0
+        },
+        "411060": {
+          "virtualShares": 55.427207,
+          "avgCost": 21271.33
+        }
+      },
+      "dca": {
+        "enabled": false
+      },
+      "transactions": []
+    },
+    "stock2": {
+      "label": "계좌 2 (세액공제 O)",
+      "subtitle": "매월 정기 적립식 (비율 환산 시뮬레이션)",
+      "type": "dca",
+      "initialVirtualPrincipal": 10000000,
+      "holdings": {
+        "367380": {
+          "virtualShares": 256.217788,
+          "avgCost": 25534.27
+        },
+        "458730": {
+          "virtualShares": 140.900104,
+          "avgCost": 14680.0
+        },
+        "411060": {
+          "virtualShares": 60.807447,
+          "avgCost": 22846.75
+        }
+      },
+      "dca": {
+        "enabled": true,
+        "dayOfMonth": 25,
+        "monthlyVirtualAmount": 98394,
+        "allocation": {
+          "367380": 0.7,
+          "458730": 0.2,
+          "411060": 0.1
+        }
+      },
+      "monthlyOverrides": {},
+      "transactions": []
+    }
+  }
+}
