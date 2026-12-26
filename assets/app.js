@@ -119,17 +119,18 @@
     el('kpiCdDiff').textContent = `포트폴리오 초과수익 ${fmtDiffPt(m.portfolio.totalReturnPct - cd.totalReturnPct)}`;
     el('kpiCdFoot').textContent = `KODEX CD금리액티브 · ${data.meta.anchorDate} 이후 누적`;
 
-    // KPI 4: 200MA Signal
+    // KPI 4: Portfolio Rebalancing Status
+    const reb = port.rebalanceStatus;
     const ma = data.ma200Monitor;
-    if (ma) {
-      const tag = el('kpiMaTag');
-      tag.textContent = '추세 참고';
-      tag.className = `kpi-tag ${ma.signal.level}`;
-      el('kpiMaSignal').textContent = ma.signal.badge;
-      setSignedText(el('kpiMaDisparity'), `이격도 ${fmtPct(ma.disparityPct)}`, ma.disparityPct);
-      el('kpiMaDays').textContent = `${ma.isAbove ? '상회' : '이탈'} ${ma.consecutiveDays}일`;
-      el('kpiMaFoot').textContent =
-        `현재가 ${ma.currentPrice.toLocaleString('ko-KR')}원 / ${ma.maPeriod}일선 ${ma.ma200.toLocaleString('ko-KR')}원`;
+    if (reb) {
+      const tag = el('kpiRebTag');
+      tag.textContent = `연 1회 / ±${reb.thresholdPct}%p`;
+      tag.className = `kpi-tag ${reb.level}`;
+      el('kpiRebStatus').textContent = reb.badge;
+      setSignedText(el('kpiRebDrift'), `최대 비중 괴리 ${fmtDiffPt(reb.maxDriftPct, 1)}`, reb.maxDriftPct);
+      el('kpiRebLimit').textContent = `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
+      const maNote = ma ? ` · 나스닥 200일선 대비 ${fmtPct(ma.disparityPct)}` : '';
+      el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월${maNote}`;
     }
   }
 
@@ -294,6 +295,19 @@
     el('portSummaryValue').textContent = fmtKrw(port.virtualValue);
     setSignedText(el('portSummaryRet'), fmtPct(port.simpleReturnPct), port.simpleReturnPct);
 
+    const reb = port.rebalanceStatus;
+    if (reb) {
+      const banner = el('portRebBanner');
+      banner.className = `signal-banner signal-${reb.level}`;
+      el('portRebBadge').textContent = reb.badge;
+      el('portRebAnnual').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월`;
+      el('portRebSummary').textContent = reb.summary;
+      el('portRulesList').innerHTML = `
+        <li><strong>정기 리밸런싱:</strong> 매년 <strong>${reb.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원</li>
+        <li><strong>수시 리밸런싱:</strong> 3종목 중 하나라도 목표 비중에서 <strong>±${reb.thresholdPct}%p 이상</strong> 벗어날 때 (예: 나스닥100 비중이 <strong>65% 이하</strong> 또는 <strong>75% 이상</strong>이 될 때)</li>
+      `;
+    }
+
     const canvas = el('doughnutPortfolio');
     if (state.doughnutChart) {
       state.doughnutChart.destroy();
@@ -435,9 +449,9 @@
     );
 
     el('maRulesList').innerHTML = `
-      <li><strong>정기 리밸런싱:</strong> <strong>연 1회</strong> 목표 비중(<strong>70:20:10</strong>)으로 재조정</li>
-      <li><strong>비중 괴리 리밸런싱:</strong> 종목별 비중이 목표 대비 <strong>±${ma.weightDriftAlertPct}%p</strong> 이상 벌어지면 조정 배지 표시</li>
-      <li><strong>200일선 추세 참고:</strong> ${ma.shortName}의 ${ma.maPeriod}일선 상회·근접(+${ma.cautionBandPct}% 이내)·${ma.confirmDays}거래일 연속 이탈 여부를 시장 국면 참고 지표로 표시</li>
+      <li><strong>주가 이격도(%) ≠ 비중 괴리(%p):</strong> 위 숫자는 ${ma.shortName} <strong>주가</strong>가 ${ma.maPeriod}일 평균가보다 얼마나 위/아래인지를 뜻하며, 리밸런싱 기준(±${ma.weightDriftAlertPct}%p)은 왼쪽 카드의 <strong>종목 비중</strong>입니다.</li>
+      <li><strong>자동 매매 없음:</strong> ${ma.maPeriod}일선 이탈만으로 즉시 매도하지 않으며, 실제 리밸런싱은 왼쪽 기준(<strong>매년 ${ma.annualRebalanceMonth || 12}월</strong> 또는 <strong>비중 ±${ma.weightDriftAlertPct}%p 초과</strong>)으로만 실행합니다.</li>
+      <li><strong>활용 팁:</strong> 주가가 ${ma.maPeriod}일선 아래(하락 구간)로 내려가면서 나스닥 비중이 <strong>65% 이하</strong>로 줄어들 때, 배당·금 일부로 나스닥을 저가 매수하는 타이밍 참고용으로 활용합니다.</li>
     `;
 
     const canvas = el('ma200Chart');

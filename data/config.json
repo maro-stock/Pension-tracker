@@ -52,7 +52,8 @@
     "maPeriod": 200,
     "confirmDays": 3,
     "cautionBandPct": 2.0,
-    "weightDriftAlertPct": 5.0
+    "weightDriftAlertPct": 5.0,
+    "annualRebalanceMonth": 12
   },
   "portfolio": {
     "label": "연금저축 포트폴리오 (70:20:10)",

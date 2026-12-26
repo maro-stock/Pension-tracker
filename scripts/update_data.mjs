@@ -612,6 +612,7 @@ function computeMa200Monitor(config, alignedRows) {
   const confirmDays = Number(rule.confirmDays || 3);
   const cautionBandPct = Number(rule.cautionBandPct ?? 2.0);
   const weightDriftAlertPct = Number(rule.weightDriftAlertPct ?? 5.0);
+  const annualRebalanceMonth = Number(rule.annualRebalanceMonth ?? 12);
 
   const closes = alignedRows.map((r) => r.prices[refCode]);
   const fullMaSeries = [];
@@ -669,26 +670,26 @@ function computeMa200Monitor(config, alignedRows) {
   if (!isAbove && consecutiveDays >= confirmDays) {
     signal = {
       level: 'defensive',
-      badge: '하락 추세 구간',
-      action: `${maPeriod}일선 ${confirmDays}거래일 연속 하향 이탈 · 비중 괴리(±${weightDriftAlertPct}%p) 점검 구간`,
+      badge: `하락 추세 구간 (${maPeriod}일선 하회)`,
+      action: `나스닥100 주가가 ${maPeriod}일선 아래(${consecutiveDays}거래일 연속)에 있습니다. 실제 리밸런싱은 왼쪽 비중이 ±${weightDriftAlertPct}%p 이상 벌어지거나 매년 ${annualRebalanceMonth}월에 실행합니다.`,
     };
   } else if (!isAbove) {
     signal = {
       level: 'caution',
       badge: `${maPeriod}일선 이탈 관찰`,
-      action: `${maPeriod}일선 하향 이탈 ${consecutiveDays}일차 (단기 변동 관찰 구간)`,
+      action: `나스닥100 주가가 ${maPeriod}일선 아래로 이탈(${consecutiveDays}일차)했습니다. 왼쪽 포트폴리오 비중 괴리(±${weightDriftAlertPct}%p)를 함께 확인하세요.`,
     };
   } else if (latest.disparityPct <= cautionBandPct) {
     signal = {
       level: 'caution',
-      badge: `${maPeriod}일선 근접 주의`,
-      action: `${maPeriod}일선 상회 중 (이격도 +${cautionBandPct}% 이내 근접 · 추세 주시)`,
+      badge: `${maPeriod}일선 근접 관찰`,
+      action: `나스닥100 주가가 ${maPeriod}일선 근처(+${cautionBandPct}% 이내)입니다. 기본 70:20:10 비중을 유지합니다.`,
     };
   } else {
     signal = {
       level: 'hold',
-      badge: `상승 추세 (${maPeriod}일선 상회)`,
-      action: `${maPeriod}일선 ${consecutiveDays}거래일 연속 상회 · 기본 70:20:10 비중 유지`,
+      badge: `상승 추세 구간 (${maPeriod}일선 상회)`,
+      action: `나스닥100 주가가 ${maPeriod}일선 위(${consecutiveDays}거래일 연속)입니다. 기본 70:20:10 비중을 유지합니다.`,
     };
   }
 
@@ -702,6 +703,7 @@ function computeMa200Monitor(config, alignedRows) {
     confirmDays,
     cautionBandPct,
     weightDriftAlertPct,
+    annualRebalanceMonth,
     currentPrice: latest.close,
     ma200: latest.ma200,
     disparityPct: latest.disparityPct,
@@ -730,6 +732,7 @@ async function main() {
   );
   const basePrincipal = Number(config.meta.baseVirtualPrincipal || 10000000);
   const weightDriftAlertPct = Number(config.rebalanceRule?.weightDriftAlertPct ?? 5.0);
+  const annualRebalanceMonth = Number(config.rebalanceRule?.annualRebalanceMonth ?? 12);
 
   let dataMode = 'seed_preview';
   let sourceByCode = {};
@@ -797,6 +800,25 @@ async function main() {
   const lastPoint = live.series[live.series.length - 1];
   const ma200Monitor = computeMa200Monitor(config, alignedRows);
 
+  const maxDriftItem = snapshot.items.reduce((max, item) =>
+    Math.abs(item.driftPct) > Math.abs(max.driftPct) ? item : max
+  );
+  const needsRebalance = snapshot.items.some((item) => item.needsRebalance);
+  const driftSign = maxDriftItem.driftPct > 0 ? '+' : '';
+  const rebalanceStatus = {
+    needsRebalance,
+    level: needsRebalance ? 'caution' : 'hold',
+    badge: needsRebalance ? '리밸런싱 시점 도달' : '유지 (정상 범위)',
+    thresholdPct: weightDriftAlertPct,
+    annualRebalanceMonth,
+    maxDriftCode: maxDriftItem.code,
+    maxDriftName: maxDriftItem.shortName,
+    maxDriftPct: maxDriftItem.driftPct,
+    summary: needsRebalance
+      ? `${maxDriftItem.shortName} 비중이 목표 대비 ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p 벗어나 ±${weightDriftAlertPct}%p 기준을 초과했습니다.`
+      : `현재 최대 비중 괴리는 ${maxDriftItem.shortName} ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p로, 기준(±${weightDriftAlertPct}%p) 이내입니다.`,
+  };
+
   const etfPrices = {};
   for (const code of ALL_CODES) {
     const info = config.etfs[code] || config.benchmarks.cdRate;
@@ -836,6 +858,7 @@ async function main() {
       twrPct: lastPoint.twrPct,
       dailyChangePct: lastPoint.dailyChangePct,
       weightDriftAlertPct,
+      rebalanceStatus,
       holdings: snapshot.items,
       appliedEvents: live.appliedEvents.slice(-6).reverse(),
     },

@@ -2,7 +2,7 @@
   "meta": {
     "title": "연금저축 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "updatedAtKst": "2026-12-26 24:26:16 KST",
+    "updatedAtKst": "2026-12-26 10:35:30 KST",
     "latestTradingDate": "2026-12-24",
     "anchorDate": "2026-12-24",
     "dataMode": "seed_preview",
@@ -78,6 +78,17 @@
     "twrPct": 0.39,
     "dailyChangePct": 0.39,
     "weightDriftAlertPct": 5,
+    "rebalanceStatus": {
+      "needsRebalance": false,
+      "level": "hold",
+      "badge": "유지 (정상 범위)",
+      "thresholdPct": 5,
+      "annualRebalanceMonth": 12,
+      "maxDriftCode": "367380",
+      "maxDriftName": "나스닥100",
+      "maxDriftPct": -2.05,
+      "summary": "현재 최대 비중 괴리는 나스닥100 -2.0%p로, 기준(±5%p) 이내입니다."
+    },
     "holdings": [
       {
         "code": "367380",
@@ -208,6 +219,7 @@
     "confirmDays": 3,
     "cautionBandPct": 2,
     "weightDriftAlertPct": 5,
+    "annualRebalanceMonth": 12,
     "currentPrice": 28335,
     "ma200": 27135,
     "disparityPct": 4.42,
@@ -219,8 +231,8 @@
     },
     "signal": {
       "level": "hold",
-      "badge": "상승 추세 (200일선 상회)",
-      "action": "200일선 48거래일 연속 상회 · 기본 70:20:10 비중 유지"
+      "badge": "상승 추세 구간 (200일선 상회)",
+      "action": "나스닥100 주가가 200일선 위(48거래일 연속)입니다. 기본 70:20:10 비중을 유지합니다."
     },
     "series": [
       {

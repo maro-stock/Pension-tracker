@@ -82,17 +82,17 @@
           <div id="kpiCdFoot" class="kpi-foot">KODEX CD금리액티브 · 실시간 비교</div>
         </article>
 
-        <article class="kpi-card" id="kpiMaCard">
+        <article class="kpi-card" id="kpiRebCard">
           <div class="kpi-head">
-            <span class="kpi-label">200일선 추세 신호</span>
-            <span id="kpiMaTag" class="kpi-tag">추세 참고</span>
+            <span class="kpi-label">리밸런싱 상태</span>
+            <span id="kpiRebTag" class="kpi-tag">연 1회 / ±5%p</span>
           </div>
-          <div id="kpiMaSignal" class="kpi-value kpi-signal-text">-</div>
+          <div id="kpiRebStatus" class="kpi-value kpi-signal-text">-</div>
           <div class="kpi-sub">
-            <span id="kpiMaDisparity" class="num">-</span>
-            <span id="kpiMaDays" class="kpi-daily">-</span>
+            <span id="kpiRebDrift" class="num">-</span>
+            <span id="kpiRebLimit" class="kpi-daily">-</span>
           </div>
-          <div id="kpiMaFoot" class="kpi-foot">ACE 미국나스닥100 기준</div>
+          <div id="kpiRebFoot" class="kpi-foot">정기: 매년 12월</div>
         </article>
       </section>
 
@@ -150,6 +150,14 @@
             </div>
           </div>
 
+          <div id="portRebBanner" class="signal-banner signal-hold">
+            <div class="signal-banner-top">
+              <span id="portRebBadge" class="signal-badge">-</span>
+              <span id="portRebAnnual" class="signal-cross">정기: 매년 12월</span>
+            </div>
+            <p id="portRebSummary" class="signal-action">-</p>
+          </div>
+
           <div class="alloc-visual">
             <div class="doughnut-box">
               <canvas id="doughnutPortfolio"></canvas>
@@ -176,6 +184,11 @@
             </table>
           </div>
           <div id="eventsPortfolio" class="event-log hidden"></div>
+
+          <div class="rules-box" id="portRulesBox">
+            <h4>리밸런싱 실행 기준</h4>
+            <ul id="portRulesList"></ul>
+          </div>
         </article>
 
         <!-- Right: 200-Day Moving Average Trend Reference Monitor -->
@@ -208,7 +221,7 @@
               <strong id="maLinePrice" class="ma-stat-val">-</strong>
             </div>
             <div class="ma-stat-box">
-              <span class="ma-stat-label">이격도 / 연속일</span>
+              <span class="ma-stat-label">200일선 대비 주가</span>
               <strong id="maDisparityStat" class="ma-stat-val">-</strong>
             </div>
           </div>
@@ -218,7 +231,7 @@
           </div>
 
           <div class="rules-box" id="maRulesBox">
-            <h4>운용 및 리밸런싱 기준</h4>
+            <h4>200일선 보는 법 (리밸런싱과의 관계)</h4>
             <ul id="maRulesList"></ul>
           </div>
         </article>
