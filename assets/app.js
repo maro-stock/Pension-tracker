@@ -97,38 +97,44 @@
     const dailyLabelPrefix = isFirstDay ? '당일(시가→종가)' : '전일대비';
 
     // Portfolio
-    el('kpiPortValue').textContent = fmtKrw(port.virtualValue);
+    if (el('kpiPortValue')) el('kpiPortValue').textContent = fmtKrw(port.virtualValue);
     setSignedText(el('kpiPortReturn'), fmtPct(port.simpleReturnPct), port.simpleReturnPct);
     const dailyEl = el('kpiPortDaily');
-    dailyEl.textContent = `${dailyLabelPrefix} ${fmtPct(port.dailyChangePct)}`;
-    dailyEl.className = `kpi-daily ${colorClass(port.dailyChangePct)}`;
-    el('kpiPortFoot').textContent =
-      `가상 원금 ${fmtKrwMan(port.virtualPrincipal)} · 손익 ${signPrefix(port.virtualProfit)}${fmtKrw(port.virtualProfit)}`;
+    if (dailyEl) {
+      dailyEl.textContent = `${dailyLabelPrefix} ${fmtPct(port.dailyChangePct)}`;
+      dailyEl.className = `kpi-daily ${colorClass(port.dailyChangePct)}`;
+    }
+    if (el('kpiPortFoot')) {
+      el('kpiPortFoot').textContent =
+        `가상 원금 ${fmtKrwMan(port.virtualPrincipal)} · 손익 ${signPrefix(port.virtualProfit)}${fmtKrw(port.virtualProfit)}`;
+    }
 
     // Benchmark 1: Nasdaq 100
     const nas = m.nasdaq100;
-    el('kpiNasdaqValue').textContent = fmtKrw(nas.finalValue);
+    if (el('kpiNasdaqValue')) el('kpiNasdaqValue').textContent = fmtKrw(nas.finalValue);
     setSignedText(el('kpiNasdaqReturn'), fmtPct(nas.totalReturnPct), nas.totalReturnPct);
-    el('kpiNasdaqDiff').textContent = `내 포트폴리오 대비 ${fmtDiffPt(nas.totalReturnPct - m.portfolio.totalReturnPct)}`;
-    el('kpiNasdaqFoot').textContent = `ACE 미국나스닥100 · ${data.meta.anchorDate} 이후 누적`;
+    if (el('kpiNasdaqDiff')) el('kpiNasdaqDiff').textContent = `내 포트폴리오 대비 ${fmtDiffPt(nas.totalReturnPct - m.portfolio.totalReturnPct)}`;
+    if (el('kpiNasdaqFoot')) el('kpiNasdaqFoot').textContent = `ACE 미국나스닥100 · ${data.meta.anchorDate} 이후 누적`;
 
     // Benchmark 2: CD Rate
     const cd = m.cdRate;
-    el('kpiCdValue').textContent = fmtKrw(cd.finalValue);
+    if (el('kpiCdValue')) el('kpiCdValue').textContent = fmtKrw(cd.finalValue);
     setSignedText(el('kpiCdReturn'), fmtPct(cd.totalReturnPct), cd.totalReturnPct);
-    el('kpiCdDiff').textContent = `포트폴리오 초과수익 ${fmtDiffPt(m.portfolio.totalReturnPct - cd.totalReturnPct)}`;
-    el('kpiCdFoot').textContent = `KODEX CD금리액티브 · ${data.meta.anchorDate} 이후 누적`;
+    if (el('kpiCdDiff')) el('kpiCdDiff').textContent = `포트폴리오 초과수익 ${fmtDiffPt(m.portfolio.totalReturnPct - cd.totalReturnPct)}`;
+    if (el('kpiCdFoot')) el('kpiCdFoot').textContent = `KODEX CD금리액티브 · ${data.meta.anchorDate} 이후 누적`;
 
     // KPI 4: Portfolio Rebalancing Status
     const reb = port.rebalanceStatus;
     if (reb) {
       const tag = el('kpiRebTag');
-      tag.textContent = `연 1회 / ±${reb.thresholdPct}%p`;
-      tag.className = `kpi-tag ${reb.level}`;
-      el('kpiRebStatus').textContent = reb.badge;
+      if (tag) {
+        tag.textContent = `연 1회 / ±${reb.thresholdPct}%p`;
+        tag.className = `kpi-tag ${reb.level}`;
+      }
+      if (el('kpiRebStatus')) el('kpiRebStatus').textContent = reb.badge;
       setSignedText(el('kpiRebDrift'), `최대 비중 괴리 ${fmtDiffPt(reb.maxDriftPct, 1)}`, reb.maxDriftPct);
-      el('kpiRebLimit').textContent = `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
-      el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
+      if (el('kpiRebLimit')) el('kpiRebLimit').textContent = `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
+      if (el('kpiRebFoot')) el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
     }
   }
 
@@ -413,15 +419,16 @@
     const th = dm.thresholdPct;
     const status = dm.status;
 
-    el('driftHeaderTag').textContent = `±${th}%p 밴드 · 연 1회`;
-
     const banner = el('driftSignalBanner');
+    const canvas = el('driftChart');
+    if (!banner || !canvas) return;
+    if (el('driftHeaderTag')) el('driftHeaderTag').textContent = `±${th}%p 밴드 · 연 1회`;
     banner.className = `signal-banner signal-${status.level}`;
-    el('driftSignalBadge').textContent = status.badge;
-    el('driftAnnualText').textContent = `정기: 매년 ${dm.annualRebalanceMonth}월`;
-    el('driftSignalSummary').textContent = status.summary;
+    if (el('driftSignalBadge')) el('driftSignalBadge').textContent = status.badge;
+    if (el('driftAnnualText')) el('driftAnnualText').textContent = `정기: 매년 ${dm.annualRebalanceMonth}월`;
+    if (el('driftSignalSummary')) el('driftSignalSummary').textContent = status.summary;
 
-    el('driftStatsGrid').innerHTML = dm.items
+    if (el('driftStatsGrid')) el('driftStatsGrid').innerHTML = dm.items
       .map(
         (item) => `
           <div class="ma-stat-box">
@@ -436,13 +443,12 @@
       )
       .join('');
 
-    el('driftRulesList').innerHTML = `
+    if (el('driftRulesList')) el('driftRulesList').innerHTML = `
       <li><strong>수시 리밸런싱 (점선 기준):</strong> 3종목 중 하나라도 <strong>+${th}%p / -${th}%p 점선</strong>에 닿으면 실행 (예: 나스닥100 <strong>${70 - th}% 이하</strong> 또는 <strong>${70 + th}% 이상</strong>)</li>
       <li><strong>정기 리밸런싱:</strong> 점선을 넘지 않더라도 <strong>매년 ${dm.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원</li>
       <li><strong>실행 방법:</strong> <strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤</li>
     `;
 
-    const canvas = el('driftChart');
     if (state.driftChart) {
       state.driftChart.destroy();
     }
