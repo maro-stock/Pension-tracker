@@ -7,7 +7,7 @@
     theme: localStorage.getItem('pt-theme') || 'dark',
     perfChart: null,
     doughnutChart: null,
-    maChart: null,
+    driftChart: null,
   };
 
   function el(id) {
@@ -121,7 +121,6 @@
 
     // KPI 4: Portfolio Rebalancing Status
     const reb = port.rebalanceStatus;
-    const ma = data.ma200Monitor;
     if (reb) {
       const tag = el('kpiRebTag');
       tag.textContent = `연 1회 / ±${reb.thresholdPct}%p`;
@@ -129,8 +128,7 @@
       el('kpiRebStatus').textContent = reb.badge;
       setSignedText(el('kpiRebDrift'), `최대 비중 괴리 ${fmtDiffPt(reb.maxDriftPct, 1)}`, reb.maxDriftPct);
       el('kpiRebLimit').textContent = `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
-      const maNote = ma ? ` · 나스닥 200일선 대비 ${fmtPct(ma.disparityPct)}` : '';
-      el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월${maNote}`;
+      el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
     }
   }
 
@@ -295,19 +293,6 @@
     el('portSummaryValue').textContent = fmtKrw(port.virtualValue);
     setSignedText(el('portSummaryRet'), fmtPct(port.simpleReturnPct), port.simpleReturnPct);
 
-    const reb = port.rebalanceStatus;
-    if (reb) {
-      const banner = el('portRebBanner');
-      banner.className = `signal-banner signal-${reb.level}`;
-      el('portRebBadge').textContent = reb.badge;
-      el('portRebAnnual').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월`;
-      el('portRebSummary').textContent = reb.summary;
-      el('portRulesList').innerHTML = `
-        <li><strong>정기 리밸런싱:</strong> 매년 <strong>${reb.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원</li>
-        <li><strong>수시 리밸런싱:</strong> 3종목 중 하나라도 목표 비중에서 <strong>±${reb.thresholdPct}%p 이상</strong> 벗어날 때 (예: 나스닥100 비중이 <strong>65% 이하</strong> 또는 <strong>75% 이상</strong>이 될 때)</li>
-      `;
-    }
-
     const canvas = el('doughnutPortfolio');
     if (state.doughnutChart) {
       state.doughnutChart.destroy();
@@ -420,75 +405,100 @@
     }
   }
 
-  function renderMa200Monitor(data) {
-    const ma = data.ma200Monitor;
-    if (!ma) return;
+  function renderDriftMonitor(data) {
+    const dm = data.driftMonitor;
+    if (!dm) return;
     const colors = getActiveChartColors();
+    const isDark = state.theme === 'dark';
+    const th = dm.thresholdPct;
+    const status = dm.status;
 
-    el('maSubtitle').textContent = `${ma.name} (${ma.code}) 종가 vs ${ma.maPeriod}일 이동평균선`;
-    el('maPeriodLabel').textContent = `${ma.maPeriod}일선`;
+    el('driftHeaderTag').textContent = `±${th}%p 밴드 · 연 1회`;
 
-    const banner = el('maSignalBanner');
-    banner.className = `signal-banner signal-${ma.signal.level}`;
-    el('maSignalBadge').textContent = ma.signal.badge;
-    el('maSignalAction').textContent = ma.signal.action;
+    const banner = el('driftSignalBanner');
+    banner.className = `signal-banner signal-${status.level}`;
+    el('driftSignalBadge').textContent = status.badge;
+    el('driftAnnualText').textContent = `정기: 매년 ${dm.annualRebalanceMonth}월`;
+    el('driftSignalSummary').textContent = status.summary;
 
-    if (ma.lastCross) {
-      const crossLabel = ma.lastCross.type === 'golden' ? '최근 상향 돌파' : '최근 하향 이탈';
-      el('maLastCross').textContent = `${crossLabel}: ${ma.lastCross.date}`;
-    } else {
-      el('maLastCross').textContent = '최근 1년 내 교차 없음';
-    }
+    el('driftStatsGrid').innerHTML = dm.items
+      .map(
+        (item) => `
+          <div class="ma-stat-box">
+            <span class="ma-stat-label">
+              <span class="legend-dot" style="background:${item.color}; margin-right:5px; width:7px; height:7px;"></span>
+              ${item.shortName} (목표 ${item.targetWeightPct.toFixed(0)}%)
+            </span>
+            <strong class="ma-stat-val ${colorClass(item.driftPct)}">${fmtDiffPt(item.driftPct, 1)}</strong>
+            <span class="ma-stat-sub">현재 ${item.weightPct.toFixed(1)}%</span>
+          </div>
+        `
+      )
+      .join('');
 
-    el('maCurrentPrice').textContent = `${ma.currentPrice.toLocaleString('ko-KR')}원`;
-    el('maLinePrice').textContent = `${ma.ma200.toLocaleString('ko-KR')}원`;
-    setSignedText(
-      el('maDisparityStat'),
-      `${fmtPct(ma.disparityPct)} · ${ma.consecutiveDays}일`,
-      ma.disparityPct
-    );
-
-    el('maRulesList').innerHTML = `
-      <li><strong>주가 이격도(%) ≠ 비중 괴리(%p):</strong> 위 숫자는 ${ma.shortName} <strong>주가</strong>가 ${ma.maPeriod}일 평균가보다 얼마나 위/아래인지를 뜻하며, 리밸런싱 기준(±${ma.weightDriftAlertPct}%p)은 왼쪽 카드의 <strong>종목 비중</strong>입니다.</li>
-      <li><strong>자동 매매 없음:</strong> ${ma.maPeriod}일선 이탈만으로 즉시 매도하지 않으며, 실제 리밸런싱은 왼쪽 기준(<strong>매년 ${ma.annualRebalanceMonth || 12}월</strong> 또는 <strong>비중 ±${ma.weightDriftAlertPct}%p 초과</strong>)으로만 실행합니다.</li>
-      <li><strong>활용 팁:</strong> 주가가 ${ma.maPeriod}일선 아래(하락 구간)로 내려가면서 나스닥 비중이 <strong>65% 이하</strong>로 줄어들 때, 배당·금 일부로 나스닥을 저가 매수하는 타이밍 참고용으로 활용합니다.</li>
+    el('driftRulesList').innerHTML = `
+      <li><strong>수시 리밸런싱 (점선 기준):</strong> 3종목 중 하나라도 <strong>+${th}%p / -${th}%p 점선</strong>에 닿으면 실행 (예: 나스닥100 <strong>${70 - th}% 이하</strong> 또는 <strong>${70 + th}% 이상</strong>)</li>
+      <li><strong>정기 리밸런싱:</strong> 점선을 넘지 않더라도 <strong>매년 ${dm.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원</li>
+      <li><strong>실행 방법:</strong> <strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤</li>
     `;
 
-    const canvas = el('ma200Chart');
-    if (state.maChart) {
-      state.maChart.destroy();
+    const canvas = el('driftChart');
+    if (state.driftChart) {
+      state.driftChart.destroy();
     }
 
-    const rows = ma.series || [];
-    state.maChart = new Chart(canvas, {
-      type: 'line',
-      data: {
-        labels: rows.map((r) => r.date),
-        datasets: [
-          {
-            label: `${ma.shortName} 종가`,
-            data: rows.map((r) => r.close),
-            borderColor: colors.portfolio,
-            borderWidth: 2.0,
-            fill: false,
-            tension: 0.15,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            metaDisp: rows.map((r) => r.disparityPct),
-          },
-          {
-            label: `${ma.maPeriod}일 이동평균선`,
-            data: rows.map((r) => r.ma200),
-            borderColor: colors.maLine,
-            borderWidth: 2.0,
-            borderDash: [5, 4],
-            fill: false,
-            tension: 0.15,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-          },
-        ],
+    const rows = dm.series || [];
+    const labels = rows.map((r) => r.date);
+    const showPoints = labels.length <= 15;
+
+    const itemDatasets = dm.items.map((item) => ({
+      label: `${item.shortName} (${item.targetWeightPct.toFixed(0)}%)`,
+      data: rows.map((r) => r.drifts?.[item.code] ?? 0),
+      borderColor: item.color,
+      backgroundColor: item.color,
+      borderWidth: 2.3,
+      fill: false,
+      tension: 0.2,
+      pointRadius: showPoints ? 4 : 0,
+      pointHoverRadius: 5,
+      isThreshold: false,
+      targetWeightPct: item.targetWeightPct,
+      metaWeights: rows.map((r) => r.weights?.[item.code] ?? item.targetWeightPct),
+    }));
+
+    const datasets = [
+      ...itemDatasets,
+      {
+        label: `리밸런싱 상한 (+${th}%p)`,
+        data: labels.map(() => th),
+        borderColor: 'rgba(240, 68, 82, 0.72)',
+        borderWidth: 1.5,
+        borderDash: [5, 4],
+        fill: false,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        isThreshold: true,
       },
+      {
+        label: `리밸런싱 하한 (-${th}%p)`,
+        data: labels.map(() => -th),
+        borderColor: 'rgba(240, 68, 82, 0.72)',
+        borderWidth: 1.5,
+        borderDash: [5, 4],
+        fill: false,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        isThreshold: true,
+      },
+    ];
+
+    const allDrifts = itemDatasets.flatMap((d) => d.data);
+    const absMax = Math.max(th + 1, ...allDrifts.map((v) => Math.abs(v)));
+    const yLimit = Math.ceil(absMax);
+
+    state.driftChart = new Chart(canvas, {
+      type: 'line',
+      data: { labels, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -502,8 +512,12 @@
               usePointStyle: true,
               pointStyle: 'circle',
               boxWidth: 7,
-              padding: 12,
+              padding: 10,
               font: { family: 'Pretendard', size: 11, weight: '600' },
+              filter(legendItem, chartData) {
+                const ds = chartData.datasets[legendItem.datasetIndex];
+                return !ds.label.includes('하한');
+              },
             },
           },
           tooltip: {
@@ -515,12 +529,16 @@
             padding: 10,
             titleFont: { family: 'Pretendard', size: 11, weight: '700' },
             bodyFont: { family: 'Pretendard', size: 11 },
+            filter(tooltipItem) {
+              return !tooltipItem.dataset.isThreshold;
+            },
             callbacks: {
               label(ctx) {
-                const val = Math.round(ctx.parsed.y).toLocaleString('ko-KR');
-                const disp = ctx.dataset.metaDisp?.[ctx.dataIndex];
-                const dispStr = disp != null ? ` (이격도 ${fmtPct(disp)})` : '';
-                return ` ${ctx.dataset.label}: ${val}원${dispStr}`;
+                const val = ctx.parsed.y;
+                const w = ctx.dataset.metaWeights?.[ctx.dataIndex];
+                const t = ctx.dataset.targetWeightPct;
+                const weightStr = w != null ? ` (현재 ${w.toFixed(2)}% / 목표 ${t.toFixed(0)}%)` : '';
+                return ` ${ctx.dataset.label}: ${fmtDiffPt(val, 2)}${weightStr}`;
               },
             },
           },
@@ -535,12 +553,26 @@
             },
           },
           y: {
-            grid: { color: colors.grid },
+            min: -yLimit,
+            max: yLimit,
+            grid: {
+              color(ctx) {
+                if (ctx.tick?.value === 0) {
+                  return isDark ? 'rgba(241, 245, 249, 0.38)' : 'rgba(15, 23, 42, 0.32)';
+                }
+                return colors.grid;
+              },
+              lineWidth(ctx) {
+                return ctx.tick?.value === 0 ? 1.5 : 1;
+              },
+            },
             ticks: {
               color: colors.tick,
+              stepSize: yLimit <= 6 ? 2 : Math.ceil(yLimit / 3),
               font: { family: 'Pretendard', size: 10 },
               callback(value) {
-                return `${Number(value).toLocaleString('ko-KR')}`;
+                const num = Number(value);
+                return `${num > 0 ? '+' : ''}${num}%p`;
               },
             },
           },
@@ -575,7 +607,7 @@
     renderKpis(state.data);
     renderMainChart(state.data);
     renderPortfolioDetail(state.data);
-    renderMa200Monitor(state.data);
+    renderDriftMonitor(state.data);
     renderTickers(state.data);
   }
 

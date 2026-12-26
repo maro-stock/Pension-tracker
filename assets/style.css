@@ -729,6 +729,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.ma-stat-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .ma-chart-wrapper {
   position: relative;
   height: 220px;

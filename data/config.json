@@ -46,12 +46,8 @@
     }
   },
   "rebalanceRule": {
-    "strategy": "trend_200ma",
-    "strategyLabel": "200일선 추세 참고",
-    "referenceCode": "367380",
-    "maPeriod": 200,
-    "confirmDays": 3,
-    "cautionBandPct": 2.0,
+    "strategy": "weight_band",
+    "strategyLabel": "비중 괴리 ±5%p · 연 1회 정기",
     "weightDriftAlertPct": 5.0,
     "annualRebalanceMonth": 12
   },

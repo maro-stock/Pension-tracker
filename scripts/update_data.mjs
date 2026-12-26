@@ -72,7 +72,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
 }
 
 async function fetchNaverSeries(code) {
-  const url = `https://fchart.stock.naver.com/siseJson.naver?symbol=${code}&requestType=0&count=450&timeframe=day`;
+  const url = `https://fchart.stock.naver.com/siseJson.naver?symbol=${code}&requestType=0&count=120&timeframe=day`;
   const res = await fetchWithTimeout(url, {
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; PensionTrackerBot/1.0)',
@@ -105,7 +105,7 @@ async function fetchNaverSeries(code) {
 }
 
 async function fetchYahooSeries(code) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${code}.KS?interval=1d&range=2y`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${code}.KS?interval=1d&range=1y`;
   const res = await fetchWithTimeout(url, {
     headers: {
       'User-Agent': 'Mozilla/5.0',
@@ -154,7 +154,7 @@ async function fetchSeriesWithFallback(code) {
   }
 }
 
-function generateTradingDays(endDateStr, count = 450) {
+function generateTradingDays(endDateStr, count = 10) {
   const dates = [];
   const cursor = new Date(`${endDateStr}T12:00:00Z`);
   while (dates.length < count) {
@@ -171,38 +171,29 @@ function buildOfflineSeedSeries(config) {
   const endDate = /^\d{4}-\d{2}-\d{2}$/.test(config.meta.anchorDate || '')
     ? config.meta.anchorDate
     : '2026-12-24';
-  const count = 450;
+  const count = 10;
   const dates = generateTradingDays(endDate, count);
-  const profiles = {
-    '367380': { target: config.etfs['367380'].seedPrice, annualDrift: 0.16, vol: 0.011, phase: 0.4, openFactor: 0.9955 },
-    '458730': { target: config.etfs['458730'].seedPrice, annualDrift: 0.075, vol: 0.0065, phase: 1.7, openFactor: 0.998 },
-    '411060': { target: config.etfs['411060'].seedPrice, annualDrift: 0.13, vol: 0.008, phase: 2.9, openFactor: 0.9965 },
-    '459580': { target: config.benchmarks.cdRate.seedPrice, annualDrift: 0.031, vol: 0.0001, phase: 0.1, openFactor: 0.9999 },
+  const targets = {
+    '367380': config.etfs['367380'].seedPrice,
+    '458730': config.etfs['458730'].seedPrice,
+    '411060': config.etfs['411060'].seedPrice,
+    '459580': config.benchmarks.cdRate.seedPrice,
   };
+  const openFactors = {
+    '367380': 0.9955,
+    '458730': 0.998,
+    '411060': 0.9965,
+    '459580': 0.9999,
+  };
+  const stepFactors = [0.991, 0.993, 0.9945, 0.996, 0.9965, 0.997, 0.998, 0.9988, 0.9994, 1.0];
 
   const seriesMap = {};
   for (const code of ALL_CODES) {
-    const p = profiles[code];
-    const raw = new Array(count);
-    raw[0] = 100;
-    const dailyDrift = p.annualDrift / 252;
-
-    for (let i = 1; i < count; i++) {
-      let shock = 0;
-      if (code !== '459580') {
-        const w1 = Math.sin(i * 0.065 + p.phase) * 0.55;
-        const w2 = Math.cos(i * 0.19 + p.phase * 1.4) * 0.35;
-        const w3 = Math.sin(i * 0.47 + p.phase * 0.8) * 0.32;
-        const dip = code === '367380' && i > 260 && i < 292 ? -0.45 : 0;
-        shock = (w1 + w2 + w3 + dip) * p.vol;
-      }
-      raw[i] = raw[i - 1] * (1 + dailyDrift + shock);
-    }
-
-    const scale = p.target / raw[count - 1];
+    const target = targets[code];
+    const openFactor = openFactors[code] || 1.0;
     seriesMap[code] = dates.map((date, idx) => {
-      const close = idx === count - 1 ? p.target : round(raw[idx] * scale, 0);
-      const open = idx === count - 1 ? round(p.target * p.openFactor, 0) : close;
+      const close = idx === count - 1 ? target : round(target * stepFactors[idx], 0);
+      const open = idx === count - 1 ? round(target * openFactor, 0) : close;
       return { date, open, close };
     });
   }
@@ -316,6 +307,20 @@ function computeHoldingsValue(holdings, prices) {
     total += h.virtualShares * prices[code];
   }
   return total;
+}
+
+function computeWeightDrifts(holdings, prices, targetWeights) {
+  const totalValue = computeHoldingsValue(holdings, prices);
+  const weights = {};
+  const drifts = {};
+  for (const code of PORTFOLIO_CODES) {
+    const value = (holdings[code]?.virtualShares || 0) * prices[code];
+    const weightPct = totalValue > 0 ? (value / totalValue) * 100 : 0;
+    const targetPct = Number(targetWeights[code] || 0) * 100;
+    weights[code] = round(weightPct, 2);
+    drifts[code] = round(weightPct - targetPct, 2);
+  }
+  return { weights, drifts };
 }
 
 function buyByAllocation(holdings, amount, allocation, prices) {
@@ -441,6 +446,7 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
     txByDate.set(tx.date, list);
   }
 
+  const initialAlloc = computeWeightDrifts(holdings, entryPrices, targetWeights);
   const appliedEvents = [];
   const series = [
     {
@@ -455,6 +461,8 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
       nasdaqReturnPct: 0,
       cdValue: round(initialPrincipal, 0),
       cdReturnPct: 0,
+      weights: initialAlloc.weights,
+      drifts: initialAlloc.drifts,
     },
   ];
 
@@ -495,6 +503,7 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
     const value = computeHoldingsValue(holdings, row.prices);
     const nasdaqValue = nasdaqShares * row.prices['367380'];
     const cdValue = cdShares * row.prices['459580'];
+    const alloc = computeWeightDrifts(holdings, row.prices, targetWeights);
 
     let dailyChangePct = 0;
     if (prevValue > 0) {
@@ -520,6 +529,8 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
       nasdaqReturnPct: round(nasdaqReturnPct, 2),
       cdValue: round(cdValue, 0),
       cdReturnPct: round(cdReturnPct, 2),
+      weights: alloc.weights,
+      drifts: alloc.drifts,
     });
   }
 
@@ -601,117 +612,6 @@ function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices, weigh
     totalProfit: round(totalValue - totalCost, 0),
     totalReturnPct: totalCost > 0 ? round(((totalValue - totalCost) / totalCost) * 100, 2) : 0,
     items: rows,
-  };
-}
-
-function computeMa200Monitor(config, alignedRows) {
-  const rule = config.rebalanceRule || {};
-  const refCode = rule.referenceCode || '367380';
-  const refInfo = config.etfs[refCode] || config.benchmarks.nasdaq100;
-  const maPeriod = Number(rule.maPeriod || 200);
-  const confirmDays = Number(rule.confirmDays || 3);
-  const cautionBandPct = Number(rule.cautionBandPct ?? 2.0);
-  const weightDriftAlertPct = Number(rule.weightDriftAlertPct ?? 5.0);
-  const annualRebalanceMonth = Number(rule.annualRebalanceMonth ?? 12);
-
-  const closes = alignedRows.map((r) => r.prices[refCode]);
-  const fullMaSeries = [];
-  let rollingSum = 0;
-
-  for (let i = 0; i < alignedRows.length; i++) {
-    rollingSum += closes[i];
-    if (i >= maPeriod) {
-      rollingSum -= closes[i - maPeriod];
-    }
-    if (i >= maPeriod - 1) {
-      const ma = rollingSum / maPeriod;
-      const close = closes[i];
-      const disparityPct = ma > 0 ? ((close - ma) / ma) * 100 : 0;
-      fullMaSeries.push({
-        date: alignedRows[i].date,
-        close: round(close, 0),
-        ma200: round(ma, 0),
-        disparityPct: round(disparityPct, 2),
-      });
-    }
-  }
-
-  if (!fullMaSeries.length) {
-    return null;
-  }
-
-  const latest = fullMaSeries[fullMaSeries.length - 1];
-  const isAbove = latest.close >= latest.ma200;
-
-  let consecutiveDays = 0;
-  for (let i = fullMaSeries.length - 1; i >= 0; i--) {
-    const ptAbove = fullMaSeries[i].close >= fullMaSeries[i].ma200;
-    if (ptAbove === isAbove) {
-      consecutiveDays++;
-    } else {
-      break;
-    }
-  }
-
-  let lastCross = null;
-  for (let i = fullMaSeries.length - 1; i >= 1; i--) {
-    const currAbove = fullMaSeries[i].close >= fullMaSeries[i].ma200;
-    const prevAbove = fullMaSeries[i - 1].close >= fullMaSeries[i - 1].ma200;
-    if (currAbove !== prevAbove) {
-      lastCross = {
-        date: fullMaSeries[i].date,
-        type: currAbove ? 'golden' : 'dead',
-      };
-      break;
-    }
-  }
-
-  let signal;
-  if (!isAbove && consecutiveDays >= confirmDays) {
-    signal = {
-      level: 'defensive',
-      badge: `하락 추세 구간 (${maPeriod}일선 하회)`,
-      action: `나스닥100 주가가 ${maPeriod}일선 아래(${consecutiveDays}거래일 연속)에 있습니다. 실제 리밸런싱은 왼쪽 비중이 ±${weightDriftAlertPct}%p 이상 벌어지거나 매년 ${annualRebalanceMonth}월에 실행합니다.`,
-    };
-  } else if (!isAbove) {
-    signal = {
-      level: 'caution',
-      badge: `${maPeriod}일선 이탈 관찰`,
-      action: `나스닥100 주가가 ${maPeriod}일선 아래로 이탈(${consecutiveDays}일차)했습니다. 왼쪽 포트폴리오 비중 괴리(±${weightDriftAlertPct}%p)를 함께 확인하세요.`,
-    };
-  } else if (latest.disparityPct <= cautionBandPct) {
-    signal = {
-      level: 'caution',
-      badge: `${maPeriod}일선 근접 관찰`,
-      action: `나스닥100 주가가 ${maPeriod}일선 근처(+${cautionBandPct}% 이내)입니다. 기본 70:20:10 비중을 유지합니다.`,
-    };
-  } else {
-    signal = {
-      level: 'hold',
-      badge: `상승 추세 구간 (${maPeriod}일선 상회)`,
-      action: `나스닥100 주가가 ${maPeriod}일선 위(${consecutiveDays}거래일 연속)입니다. 기본 70:20:10 비중을 유지합니다.`,
-    };
-  }
-
-  return {
-    code: refCode,
-    name: refInfo.name,
-    shortName: refInfo.shortName,
-    strategy: rule.strategy || 'trend_200ma',
-    strategyLabel: rule.strategyLabel || `${maPeriod}일선 추세 참고`,
-    maPeriod,
-    confirmDays,
-    cautionBandPct,
-    weightDriftAlertPct,
-    annualRebalanceMonth,
-    currentPrice: latest.close,
-    ma200: latest.ma200,
-    disparityPct: latest.disparityPct,
-    isAbove,
-    consecutiveDays,
-    lastCross,
-    signal,
-    series: fullMaSeries.slice(-250),
   };
 }
 
@@ -798,7 +698,6 @@ async function main() {
   const live = simulateLivePortfolio(portfolioCfg, targetWeights, alignedRows, anchorDate);
   const snapshot = buildHoldingsSnapshot(config, live.holdings, latestRow.prices, prevRow.prices, weightDriftAlertPct);
   const lastPoint = live.series[live.series.length - 1];
-  const ma200Monitor = computeMa200Monitor(config, alignedRows);
 
   const maxDriftItem = snapshot.items.reduce((max, item) =>
     Math.abs(item.driftPct) > Math.abs(max.driftPct) ? item : max
@@ -817,6 +716,27 @@ async function main() {
     summary: needsRebalance
       ? `${maxDriftItem.shortName} 비중이 목표 대비 ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p 벗어나 ±${weightDriftAlertPct}%p 기준을 초과했습니다.`
       : `현재 최대 비중 괴리는 ${maxDriftItem.shortName} ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p로, 기준(±${weightDriftAlertPct}%p) 이내입니다.`,
+  };
+
+  const driftMonitor = {
+    thresholdPct: weightDriftAlertPct,
+    annualRebalanceMonth,
+    status: rebalanceStatus,
+    items: snapshot.items.map((item) => ({
+      code: item.code,
+      name: item.name,
+      shortName: item.shortName,
+      color: item.color,
+      weightPct: item.weightPct,
+      targetWeightPct: item.targetWeightPct,
+      driftPct: item.driftPct,
+      needsRebalance: item.needsRebalance,
+    })),
+    series: live.series.map((pt) => ({
+      date: pt.date,
+      drifts: pt.drifts,
+      weights: pt.weights,
+    })),
   };
 
   const etfPrices = {};
@@ -864,18 +784,14 @@ async function main() {
     },
     liveSeries: live.series,
     liveMetrics: live.metrics,
-    ma200Monitor,
+    driftMonitor,
   };
 
   await fs.writeFile(DASHBOARD_PATH, JSON.stringify(dashboard, null, 2) + '\n', 'utf8');
   console.log(`Generated ${DASHBOARD_PATH}`);
   console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, days=${live.tradingDayCount}, points=${live.series.length}`);
   console.log(`  portfolio: value=${dashboard.portfolio.virtualValue.toLocaleString()} (${dashboard.portfolio.simpleReturnPct}%)`);
-  if (ma200Monitor) {
-    console.log(
-      `  ma200: close=${ma200Monitor.currentPrice.toLocaleString()}, ma=${ma200Monitor.ma200.toLocaleString()}, disp=${ma200Monitor.disparityPct}%, days=${ma200Monitor.consecutiveDays}, signal=${ma200Monitor.signal.level}`
-    );
-  }
+  console.log(`  drift: max=${rebalanceStatus.maxDriftName} ${rebalanceStatus.maxDriftPct}%p, needsRebalance=${rebalanceStatus.needsRebalance}`);
 }
 
 main().catch((err) => {

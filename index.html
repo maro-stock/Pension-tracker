@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>연금저축 포트폴리오 트래커</title>
-  <meta name="description" content="12.24 오전(시가) 매수 기준 가상 1,000만 원 출발로 실시간 추적하는 70:20:10 연금저축 포트폴리오 및 200일선 추세 참고 모니터" />
+  <meta name="description" content="12.24 오전(시가) 매수 기준 가상 1,000만 원 출발로 실시간 추적하는 70:20:10 연금저축 포트폴리오 및 비중 괴리 리밸런싱 모니터" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="assets/style.css" />
@@ -132,8 +132,8 @@
         </div>
       </section>
 
-      <!-- 2-Column Detail Grid: Portfolio Breakdown + 200MA Trend Monitor -->
-      <section class="detail-grid" aria-label="포트폴리오 상세 및 200일선 추세 참고 모니터">
+      <!-- 2-Column Detail Grid: Portfolio Breakdown + Weight Drift Rebalancing Monitor -->
+      <section class="detail-grid" aria-label="포트폴리오 상세 및 비중 괴리 리밸런싱 모니터">
         <!-- Left: Single Portfolio Allocation -->
         <article class="panel detail-card">
           <div class="account-head">
@@ -148,14 +148,6 @@
               <div id="portSummaryValue" class="summary-val">-</div>
               <div id="portSummaryRet" class="summary-ret">-</div>
             </div>
-          </div>
-
-          <div id="portRebBanner" class="signal-banner signal-hold">
-            <div class="signal-banner-top">
-              <span id="portRebBadge" class="signal-badge">-</span>
-              <span id="portRebAnnual" class="signal-cross">정기: 매년 12월</span>
-            </div>
-            <p id="portRebSummary" class="signal-action">-</p>
           </div>
 
           <div class="alloc-visual">
@@ -184,55 +176,37 @@
             </table>
           </div>
           <div id="eventsPortfolio" class="event-log hidden"></div>
-
-          <div class="rules-box" id="portRulesBox">
-            <h4>리밸런싱 실행 기준</h4>
-            <ul id="portRulesList"></ul>
-          </div>
         </article>
 
-        <!-- Right: 200-Day Moving Average Trend Reference Monitor -->
+        <!-- Right: Per-Asset Weight Drift Rebalancing Monitor -->
         <article class="panel detail-card">
           <div class="account-head">
             <div>
               <div class="account-title-line">
-                <h2>200일선 추세 참고 모니터</h2>
-                <span class="kpi-tag">시장 추세 참고</span>
+                <h2>비중 괴리 리밸런싱 모니터</h2>
+                <span id="driftHeaderTag" class="kpi-tag">±5%p 밴드 · 연 1회</span>
               </div>
-              <p id="maSubtitle" class="panel-subtitle">ACE 미국나스닥100 (367380) 종가 vs 200일 이동평균선</p>
+              <p class="panel-subtitle">목표 비중(70:20:10) 대비 종목별 괴리율(%p) 추이</p>
             </div>
           </div>
 
-          <div id="maSignalBanner" class="signal-banner signal-hold">
+          <div id="driftSignalBanner" class="signal-banner signal-hold">
             <div class="signal-banner-top">
-              <span id="maSignalBadge" class="signal-badge">-</span>
-              <span id="maLastCross" class="signal-cross">-</span>
+              <span id="driftSignalBadge" class="signal-badge">-</span>
+              <span id="driftAnnualText" class="signal-cross">정기: 매년 12월</span>
             </div>
-            <p id="maSignalAction" class="signal-action">-</p>
+            <p id="driftSignalSummary" class="signal-action">-</p>
           </div>
 
-          <div class="ma-stats-grid">
-            <div class="ma-stat-box">
-              <span class="ma-stat-label">현재가</span>
-              <strong id="maCurrentPrice" class="ma-stat-val">-</strong>
-            </div>
-            <div class="ma-stat-box">
-              <span id="maPeriodLabel" class="ma-stat-label">200일선</span>
-              <strong id="maLinePrice" class="ma-stat-val">-</strong>
-            </div>
-            <div class="ma-stat-box">
-              <span class="ma-stat-label">200일선 대비 주가</span>
-              <strong id="maDisparityStat" class="ma-stat-val">-</strong>
-            </div>
-          </div>
+          <div id="driftStatsGrid" class="ma-stats-grid"></div>
 
           <div class="ma-chart-wrapper">
-            <canvas id="ma200Chart" aria-label="200일 이동평균선 추세 차트"></canvas>
+            <canvas id="driftChart" aria-label="종목별 비중 괴리 추이 차트"></canvas>
           </div>
 
-          <div class="rules-box" id="maRulesBox">
-            <h4>200일선 보는 법 (리밸런싱과의 관계)</h4>
-            <ul id="maRulesList"></ul>
+          <div class="rules-box" id="driftRulesBox">
+            <h4>리밸런싱 실행 기준</h4>
+            <ul id="driftRulesList"></ul>
           </div>
         </article>
       </section>
