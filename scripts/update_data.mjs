@@ -438,7 +438,7 @@ function computeRiskMetrics(values, principals, dates, dailyFactors = null) {
   };
 }
 
-function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
+function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, startEventLabel = '연금저축 투자 시작') {
   let startIdx = rows.findIndex((r) => r.date >= anchorDate);
   if (startIdx < 0) startIdx = rows.length - 1;
   const trackingRows = rows.slice(startIdx);
@@ -493,6 +493,9 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
       cdReturnPct: 0,
       weights: initialAlloc.weights,
       drifts: initialAlloc.drifts,
+      eventType: 'start',
+      eventLabel: startEventLabel,
+      eventAmount: 0,
     },
   ];
 
@@ -500,6 +503,7 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
     const row = trackingRows[i];
     let morningCashFlow = 0;
     let eodCashFlow = 0;
+    const dayEvents = [];
 
     const txs = txByDate.get(row.date) || [];
     for (const tx of txs) {
@@ -542,22 +546,26 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
             eodCashFlow += amt;
           }
           principal += amt;
-          appliedEvents.push({
+          const ev = {
             date: row.date,
             type: 'deposit',
             virtualAmount: round(amt, 0),
             note: tx.note || '추가 납입',
-          });
+          };
+          appliedEvents.push(ev);
+          dayEvents.push(ev);
         }
       } else if (tx.type === 'rebalance') {
         const alloc = tx.allocation || targetWeights;
         rebalanceHoldings(holdings, alloc, row.prices);
-        appliedEvents.push({
+        const ev = {
           date: row.date,
           type: 'rebalance',
           virtualAmount: 0,
           note: tx.note || '리밸런싱',
-        });
+        };
+        appliedEvents.push(ev);
+        dayEvents.push(ev);
       }
     }
 
@@ -589,6 +597,11 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
     const cdReturnPct = principal > 0 ? ((cdValue - principal) / principal) * 100 : 0;
     const twrPct = (twrFactor - 1) * 100;
 
+    const hasDeposit = dayEvents.some((ev) => ev.type === 'deposit');
+    const eventType = dayEvents.length ? (hasDeposit ? 'deposit' : 'rebalance') : null;
+    const eventLabel = dayEvents.length ? dayEvents.map((ev) => ev.note).join(' · ') : null;
+    const eventAmount = dayEvents.reduce((sum, ev) => sum + (ev.virtualAmount || 0), 0);
+
     series.push({
       date: row.date,
       value: round(value, 0),
@@ -602,6 +615,9 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
       cdReturnPct: round(cdReturnPct, 2),
       weights: alloc.weights,
       drifts: alloc.drifts,
+      eventType,
+      eventLabel,
+      eventAmount: round(eventAmount, 0),
     });
   }
 
@@ -766,7 +782,13 @@ async function main() {
     );
   }
 
-  const live = simulateLivePortfolio(portfolioCfg, targetWeights, alignedRows, anchorDate);
+  const live = simulateLivePortfolio(
+    portfolioCfg,
+    targetWeights,
+    alignedRows,
+    anchorDate,
+    config.meta.startEventLabel || '연금저축 투자 시작'
+  );
   const snapshot = buildHoldingsSnapshot(config, live.holdings, latestRow.prices, prevRow.prices, weightDriftAlertPct);
   const lastPoint = live.series[live.series.length - 1];
 
@@ -807,6 +829,9 @@ async function main() {
       date: pt.date,
       drifts: pt.drifts,
       weights: pt.weights,
+      eventType: pt.eventType || null,
+      eventLabel: pt.eventLabel || null,
+      eventAmount: pt.eventAmount || 0,
     })),
   };
 

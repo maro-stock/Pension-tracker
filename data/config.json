@@ -4,7 +4,8 @@
     "baseVirtualPrincipal": 10000000,
     "repo": "maro-stock/Pension-tracker",
     "anchorDate": "2026-12-24",
-    "anchorMonthDay": "12-24"
+    "anchorMonthDay": "12-24",
+    "startEventLabel": "연금저축 투자 시작"
   },
   "etfs": {
     "367380": {
@@ -89,7 +90,7 @@
           "458730": 0.0971937,
           "411060": 0
         },
-        "note": "연말 추가 납입 (비중 보완)"
+        "note": "26년 연금저축 납입한도 채움"
       }
     ]
   }

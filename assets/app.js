@@ -80,6 +80,141 @@
     };
   }
 
+  function createEventAnnotationPlugin(events, isDark, options = {}) {
+    const compact = Boolean(options.compact);
+    return {
+      id: `eventAnnotations_${Math.random().toString(36).slice(2, 8)}`,
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales.x;
+        const yScale = scales.y;
+        const meta = chart.getDatasetMeta(0);
+        if (!ctx || !chartArea || !xScale || !yScale || !meta?.data?.length) return;
+
+        const placedBoxes = [];
+        const fontSize = compact ? 10 : 11;
+        const padX = compact ? 7 : 8;
+        const boxH = compact ? 19 : 22;
+
+        ctx.save();
+        ctx.font = `700 ${fontSize}px Pretendard, -apple-system, sans-serif`;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+
+        events.forEach((ev, idx) => {
+          if (!ev?.eventLabel) return;
+          const pt = meta.data[idx];
+          if (!pt) return;
+          const x = pt.x;
+          const y = pt.y;
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
+          const isStart = ev.eventType === 'start';
+          const accent = isStart
+            ? (isDark ? '#60a5fa' : '#2563eb')
+            : ev.eventType === 'deposit'
+              ? (isDark ? '#34d399' : '#059669')
+              : (isDark ? '#fbbf24' : '#d97706');
+          const bgFill = isStart
+            ? (isDark ? 'rgba(30, 58, 138, 0.92)' : 'rgba(219, 234, 254, 0.96)')
+            : ev.eventType === 'deposit'
+              ? (isDark ? 'rgba(6, 78, 59, 0.92)' : 'rgba(209, 250, 229, 0.96)')
+              : (isDark ? 'rgba(120, 53, 15, 0.92)' : 'rgba(254, 243, 199, 0.96)');
+          const textColor = isStart
+            ? (isDark ? '#dbeafe' : '#1e40af')
+            : ev.eventType === 'deposit'
+              ? (isDark ? '#d1fae5' : '#065f46')
+              : (isDark ? '#fef3c7' : '#92400e');
+
+          // Subtle vertical guide line inside chart area
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(15, 23, 42, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.moveTo(x, chartArea.top);
+          ctx.lineTo(x, chartArea.bottom);
+          ctx.stroke();
+          ctx.restore();
+
+          // Highlight ring on primary series point
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, compact ? 5.5 : 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = accent;
+          ctx.stroke();
+          ctx.restore();
+
+          // Rounded pill callout label clamped inside chartArea
+          const textWidth = ctx.measureText(ev.eventLabel).width;
+          const boxW = textWidth + padX * 2;
+          let boxX = x - boxW / 2;
+          boxX = Math.max(chartArea.left + 4, Math.min(chartArea.right - boxW - 4, boxX));
+
+          let boxY = Math.max(chartArea.top + 4, y - boxH - 12);
+          if (boxY + boxH > chartArea.bottom - 4) {
+            boxY = chartArea.bottom - boxH - 4;
+          }
+
+          // Avoid horizontal/vertical collision with previously placed pills
+          for (const prev of placedBoxes) {
+            const overlapX = boxX < prev.x + prev.w + 6 && boxX + boxW + 6 > prev.x;
+            const overlapY = boxY < prev.y + prev.h + 4 && boxY + boxH + 4 > prev.y;
+            if (overlapX && overlapY) {
+              const candidateUp = prev.y - boxH - 6;
+              const candidateDown = prev.y + prev.h + 6;
+              if (candidateUp >= chartArea.top + 2) {
+                boxY = candidateUp;
+              } else if (candidateDown + boxH <= chartArea.bottom - 2) {
+                boxY = candidateDown;
+              }
+            }
+          }
+          placedBoxes.push({ x: boxX, y: boxY, w: boxW, h: boxH });
+
+          // Short leader line from pill to point
+          const pillAnchorX = Math.max(boxX + 6, Math.min(boxX + boxW - 6, x));
+          const pillAnchorY = boxY + boxH <= y ? boxY + boxH : boxY;
+          ctx.save();
+          ctx.beginPath();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(pillAnchorX, pillAnchorY);
+          ctx.lineTo(x, y + (boxY + boxH <= y ? -7 : 7));
+          ctx.stroke();
+          ctx.restore();
+
+          // Draw rounded rectangle pill
+          const r = boxH / 2;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(boxX + r, boxY);
+          ctx.lineTo(boxX + boxW - r, boxY);
+          ctx.arcTo(boxX + boxW, boxY, boxX + boxW, boxY + r, r);
+          ctx.arcTo(boxX + boxW, boxY + boxH, boxX + boxW - r, boxY + boxH, r);
+          ctx.lineTo(boxX + r, boxY + boxH);
+          ctx.arcTo(boxX, boxY + boxH, boxX, boxY + r, r);
+          ctx.arcTo(boxX, boxY, boxX + r, boxY, r);
+          ctx.closePath();
+          ctx.fillStyle = bgFill;
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = accent;
+          ctx.stroke();
+
+          ctx.fillStyle = textColor;
+          ctx.fillText(ev.eventLabel, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      },
+    };
+  }
+
   function renderHeader(data) {
     const badge = el('statusBadge');
     const isLive = data.meta.dataMode === 'live';
@@ -219,9 +354,11 @@
     state.perfChart = new Chart(canvas, {
       type: 'line',
       data: { labels, datasets },
+      plugins: [createEventAnnotationPlugin(series, state.theme === 'dark')],
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 28, right: 8 } },
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
@@ -246,6 +383,13 @@
             titleFont: { family: 'Pretendard', size: 12, weight: '700' },
             bodyFont: { family: 'Pretendard', size: 12 },
             callbacks: {
+              afterTitle(items) {
+                const idx = items?.[0]?.dataIndex;
+                const ev = idx != null ? series[idx] : null;
+                if (!ev?.eventLabel) return '';
+                const amtStr = ev.eventAmount > 0 ? ` (+${ev.eventAmount.toLocaleString('ko-KR')}원)` : '';
+                return `📌 ${ev.eventLabel}${amtStr}`;
+              },
               label(ctx) {
                 const val = ctx.parsed.y;
                 const ret = ctx.dataset.metaReturns?.[ctx.dataIndex];
@@ -266,6 +410,7 @@
           },
           y: {
             ...yAxisExtra,
+            grace: '15%',
             grid: { color: colors.grid },
             ticks: {
               color: colors.tick,
@@ -506,12 +651,16 @@
     const absMax = Math.max(th + 1, ...allDrifts.map((v) => Math.abs(v)));
     const yLimit = Math.ceil(absMax);
 
+    const driftEvents = rows.map((r) => (r.eventType && r.eventType !== 'start' ? r : null));
+
     state.driftChart = new Chart(canvas, {
       type: 'line',
       data: { labels, datasets },
+      plugins: [createEventAnnotationPlugin(driftEvents, isDark, { compact: true })],
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 20, right: 6 } },
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
@@ -543,6 +692,13 @@
               return !tooltipItem.dataset.isThreshold;
             },
             callbacks: {
+              afterTitle(items) {
+                const idx = items?.[0]?.dataIndex;
+                const ev = idx != null ? rows[idx] : null;
+                if (!ev?.eventLabel) return '';
+                const amtStr = ev.eventAmount > 0 ? ` (+${ev.eventAmount.toLocaleString('ko-KR')}원)` : '';
+                return `📌 ${ev.eventLabel}${amtStr}`;
+              },
               label(ctx) {
                 const val = ctx.parsed.y;
                 const w = ctx.dataset.metaWeights?.[ctx.dataIndex];

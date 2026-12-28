@@ -2,7 +2,7 @@
   "meta": {
     "title": "연금저축 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "updatedAtKst": "2026-12-28 22:06:24 KST",
+    "updatedAtKst": "2026-12-28 22:56:37 KST",
     "latestTradingDate": "2026-12-28",
     "anchorDate": "2026-12-24",
     "dataMode": "seed_preview",
@@ -147,7 +147,7 @@
         "date": "2026-12-28",
         "type": "deposit",
         "virtualAmount": 691870,
-        "note": "연말 추가 납입 (비중 보완)"
+        "note": "26년 연금저축 납입한도 채움"
       }
     ]
   },
@@ -173,7 +173,10 @@
         "367380": -2.09,
         "411060": 1.47,
         "458730": 0.62
-      }
+      },
+      "eventType": "start",
+      "eventLabel": "연금저축 투자 시작",
+      "eventAmount": 0
     },
     {
       "date": "2026-12-24",
@@ -195,7 +198,10 @@
         "367380": -2.05,
         "411060": 1.46,
         "458730": 0.58
-      }
+      },
+      "eventType": null,
+      "eventLabel": null,
+      "eventAmount": 0
     },
     {
       "date": "2026-12-28",
@@ -217,7 +223,10 @@
         "367380": -0.68,
         "411060": 0.62,
         "458730": 0.06
-      }
+      },
+      "eventType": "deposit",
+      "eventLabel": "26년 연금저축 납입한도 채움",
+      "eventAmount": 691870
     }
   ],
   "liveMetrics": {
@@ -316,7 +325,10 @@
           "367380": 67.91,
           "411060": 11.47,
           "458730": 20.62
-        }
+        },
+        "eventType": "start",
+        "eventLabel": "연금저축 투자 시작",
+        "eventAmount": 0
       },
       {
         "date": "2026-12-24",
@@ -329,7 +341,10 @@
           "367380": 67.95,
           "411060": 11.46,
           "458730": 20.58
-        }
+        },
+        "eventType": null,
+        "eventLabel": null,
+        "eventAmount": 0
       },
       {
         "date": "2026-12-28",
@@ -342,7 +357,10 @@
           "367380": 69.32,
           "411060": 10.62,
           "458730": 20.06
-        }
+        },
+        "eventType": "deposit",
+        "eventLabel": "26년 연금저축 납입한도 채움",
+        "eventAmount": 691870
       }
     ]
   }
