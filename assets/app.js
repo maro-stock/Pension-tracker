@@ -105,8 +105,12 @@
       dailyEl.className = `kpi-daily ${colorClass(port.dailyChangePct)}`;
     }
     if (el('kpiPortFoot')) {
+      const principalText =
+        port.virtualPrincipal !== BASE_PRINCIPAL
+          ? fmtKrw(port.virtualPrincipal)
+          : fmtKrwMan(port.virtualPrincipal);
       el('kpiPortFoot').textContent =
-        `가상 원금 ${fmtKrwMan(port.virtualPrincipal)} · 손익 ${signPrefix(port.virtualProfit)}${fmtKrw(port.virtualProfit)}`;
+        `가상 원금 ${principalText} · 손익 ${signPrefix(port.virtualProfit)}${fmtKrw(port.virtualProfit)}`;
     }
 
     // Benchmark 1: Nasdaq 100

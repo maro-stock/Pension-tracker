@@ -74,6 +74,23 @@
         "avgCost": 21920
       }
     },
-    "transactions": []
+    "transactions": [
+      {
+        "date": "2026-12-28",
+        "type": "deposit",
+        "virtualAmount": 691870,
+        "priceBasis": "open",
+        "executionPrices": {
+          "367380": 28329,
+          "458730": 14785
+        },
+        "allocation": {
+          "367380": 0.9028063,
+          "458730": 0.0971937,
+          "411060": 0
+        },
+        "note": "연말 추가 납입 (비중 보완)"
+      }
+    ]
   }
 }

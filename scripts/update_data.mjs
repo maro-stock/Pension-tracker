@@ -168,11 +168,11 @@ function generateTradingDays(endDateStr, count = 10) {
 }
 
 function buildOfflineSeedSeries(config) {
-  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(config.meta.anchorDate || '')
+  const anchorDate = /^\d{4}-\d{2}-\d{2}$/.test(config.meta.anchorDate || '')
     ? config.meta.anchorDate
     : '2026-12-24';
   const count = 10;
-  const dates = generateTradingDays(endDate, count);
+  const dates = generateTradingDays(anchorDate, count);
   const targets = {
     '367380': config.etfs['367380'].seedPrice,
     '458730': config.etfs['458730'].seedPrice,
@@ -185,17 +185,29 @@ function buildOfflineSeedSeries(config) {
     '411060': 0.9965,
     '459580': 0.9999,
   };
+  const dec28Sample = {
+    '367380': { open: 28329, close: 28255 },
+    '458730': { open: 14785, close: 14820 },
+    '411060': { open: 21900, close: 21670 },
+    '459580': { open: 1058100, close: 1058200 },
+  };
   const stepFactors = [0.991, 0.993, 0.9945, 0.996, 0.9965, 0.997, 0.998, 0.9988, 0.9994, 1.0];
 
   const seriesMap = {};
   for (const code of ALL_CODES) {
     const target = targets[code];
     const openFactor = openFactors[code] || 1.0;
-    seriesMap[code] = dates.map((date, idx) => {
+    const rows = dates.map((date, idx) => {
       const close = idx === count - 1 ? target : round(target * stepFactors[idx], 0);
       const open = idx === count - 1 ? round(target * openFactor, 0) : close;
       return { date, open, close };
     });
+    rows.push({
+      date: '2026-12-28',
+      open: dec28Sample[code].open,
+      close: dec28Sample[code].close,
+    });
+    seriesMap[code] = rows;
   }
   return seriesMap;
 }
@@ -356,7 +368,7 @@ function rebalanceHoldings(holdings, targetWeights, prices) {
   }
 }
 
-function computeRiskMetrics(values, principals, dates) {
+function computeRiskMetrics(values, principals, dates, dailyFactors = null) {
   if (!values.length) {
     return {
       finalValue: 0,
@@ -375,16 +387,29 @@ function computeRiskMetrics(values, principals, dates) {
   let maxDrawdown = 0;
   let twr = 1.0;
 
-  for (let i = 1; i < values.length; i++) {
-    const cashFlow = principals[i] - principals[i - 1];
-    const prev = values[i - 1];
-    if (prev > 0) {
-      const r = (values[i] - cashFlow) / prev - 1;
-      dailyReturns.push(r);
-      twr *= 1 + r;
-      if (twr > peakIndex) peakIndex = twr;
-      const dd = (twr - peakIndex) / peakIndex;
-      if (dd < maxDrawdown) maxDrawdown = dd;
+  if (Array.isArray(dailyFactors) && dailyFactors.length === values.length - 1) {
+    for (let i = 0; i < dailyFactors.length; i++) {
+      const factor = dailyFactors[i];
+      if (Number.isFinite(factor) && factor > 0) {
+        dailyReturns.push(factor - 1);
+        twr *= factor;
+        if (twr > peakIndex) peakIndex = twr;
+        const dd = (twr - peakIndex) / peakIndex;
+        if (dd < maxDrawdown) maxDrawdown = dd;
+      }
+    }
+  } else {
+    for (let i = 1; i < values.length; i++) {
+      const cashFlow = principals[i] - principals[i - 1];
+      const prev = values[i - 1];
+      if (prev > 0) {
+        const r = (values[i] - cashFlow) / prev - 1;
+        dailyReturns.push(r);
+        twr *= 1 + r;
+        if (twr > peakIndex) peakIndex = twr;
+        const dd = (twr - peakIndex) / peakIndex;
+        if (dd < maxDrawdown) maxDrawdown = dd;
+      }
     }
   }
 
@@ -437,6 +462,11 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
   let principal = initialPrincipal;
   let twrFactor = 1.0;
   let prevValue = anchorValue;
+  let prevNasdaqValue = anchorValue;
+  let prevCdValue = anchorValue;
+  const portDailyFactors = [];
+  const nasdaqDailyFactors = [];
+  const cdDailyFactors = [];
 
   const txByDate = new Map();
   for (const tx of portfolioCfg.transactions || []) {
@@ -468,7 +498,8 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
 
   for (let i = 0; i < trackingRows.length; i++) {
     const row = trackingRows[i];
-    let cashFlow = 0;
+    let morningCashFlow = 0;
+    let eodCashFlow = 0;
 
     const txs = txByDate.get(row.date) || [];
     for (const tx of txs) {
@@ -476,11 +507,41 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
         const amt = Number(tx.virtualAmount);
         if (Number.isFinite(amt) && amt > 0) {
           const alloc = tx.allocation || targetWeights;
-          buyByAllocation(holdings, amt, alloc, row.prices);
-          nasdaqShares += amt / row.prices['367380'];
-          cdShares += amt / row.prices['459580'];
+          if (tx.priceBasis === 'open') {
+            const txBuyPrices = {};
+            for (const code of PORTFOLIO_CODES) {
+              const execP = tx.executionPrices?.[code];
+              const openP = row.opens?.[code];
+              txBuyPrices[code] =
+                Number.isFinite(execP) && execP > 0
+                  ? execP
+                  : Number.isFinite(openP) && openP > 0
+                    ? openP
+                    : row.prices[code];
+            }
+            const nasBuyP =
+              Number.isFinite(tx.executionPrices?.['367380']) && tx.executionPrices['367380'] > 0
+                ? tx.executionPrices['367380']
+                : Number.isFinite(row.opens?.['367380']) && row.opens['367380'] > 0
+                  ? row.opens['367380']
+                  : row.prices['367380'];
+            const cdBuyP =
+              Number.isFinite(tx.executionPrices?.['459580']) && tx.executionPrices['459580'] > 0
+                ? tx.executionPrices['459580']
+                : Number.isFinite(row.opens?.['459580']) && row.opens['459580'] > 0
+                  ? row.opens['459580']
+                  : row.prices['459580'];
+            buyByAllocation(holdings, amt, alloc, txBuyPrices);
+            nasdaqShares += amt / nasBuyP;
+            cdShares += amt / cdBuyP;
+            morningCashFlow += amt;
+          } else {
+            buyByAllocation(holdings, amt, alloc, row.prices);
+            nasdaqShares += amt / row.prices['367380'];
+            cdShares += amt / row.prices['459580'];
+            eodCashFlow += amt;
+          }
           principal += amt;
-          cashFlow += amt;
           appliedEvents.push({
             date: row.date,
             type: 'deposit',
@@ -505,13 +566,23 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
     const cdValue = cdShares * row.prices['459580'];
     const alloc = computeWeightDrifts(holdings, row.prices, targetWeights);
 
-    let dailyChangePct = 0;
-    if (prevValue > 0) {
-      const dailyFactor = (value - cashFlow) / prevValue;
-      twrFactor *= dailyFactor;
-      dailyChangePct = (dailyFactor - 1) * 100;
-    }
+    const denom = prevValue + morningCashFlow;
+    const dailyFactor = denom > 0 ? (value - eodCashFlow) / denom : 1;
+    twrFactor *= dailyFactor;
+    const dailyChangePct = (dailyFactor - 1) * 100;
+
+    const nasDenom = prevNasdaqValue + morningCashFlow;
+    const nasFactor = nasDenom > 0 ? (nasdaqValue - eodCashFlow) / nasDenom : 1;
+    const cdDenom = prevCdValue + morningCashFlow;
+    const cdFactor = cdDenom > 0 ? (cdValue - eodCashFlow) / cdDenom : 1;
+
+    portDailyFactors.push(dailyFactor);
+    nasdaqDailyFactors.push(nasFactor);
+    cdDailyFactors.push(cdFactor);
+
     prevValue = value;
+    prevNasdaqValue = nasdaqValue;
+    prevCdValue = cdValue;
 
     const simpleReturnPct = principal > 0 ? ((value - principal) / principal) * 100 : 0;
     const nasdaqReturnPct = principal > 0 ? ((nasdaqValue - principal) / principal) * 100 : 0;
@@ -536,9 +607,9 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate) {
 
   const dates = series.map((s) => s.date);
   const principals = series.map((s) => s.principal);
-  const portMetrics = computeRiskMetrics(series.map((s) => s.value), principals, dates);
-  const nasdaqMetrics = computeRiskMetrics(series.map((s) => s.nasdaqValue), principals, dates);
-  const cdMetrics = computeRiskMetrics(series.map((s) => s.cdValue), principals, dates);
+  const portMetrics = computeRiskMetrics(series.map((s) => s.value), principals, dates, portDailyFactors);
+  const nasdaqMetrics = computeRiskMetrics(series.map((s) => s.nasdaqValue), principals, dates, nasdaqDailyFactors);
+  const cdMetrics = computeRiskMetrics(series.map((s) => s.cdValue), principals, dates, cdDailyFactors);
 
   const metrics = {
     portfolio: {
