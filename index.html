@@ -7,9 +7,11 @@
   <meta name="description" content="12.24 오전(시가) 매수 기준 가상 1,000만 원 출발로 실시간 추적하는 70:20:10 연금저축 포트폴리오 및 비중 괴리 리밸런싱 모니터" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="assets/style.css?v=20261226" />
+  <link rel="stylesheet" href="assets/style.css?v=20261228" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
-  <script src="assets/app.js?v=20261226" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js" defer></script>
+  <script src="assets/app.js?v=20261228" defer></script>
 </head>
 <body>
   <div class="page-shell">
@@ -106,6 +108,10 @@
             </h2>
             <p id="chartSubtitle" class="panel-subtitle">내 포트폴리오 (70:20:10) vs 나스닥100 100% vs CD금리 안전자산 · 12.24 오전(시가) 가상 1,000만 원 출발</p>
           </div>
+          <div class="chart-actions">
+            <span class="zoom-hint">휠: 확대/축소 · 드래그: 이동 · 더블클릭: 초기화</span>
+            <button type="button" id="resetPerfZoomBtn" class="mini-action-btn" title="차트 확대/이동 초기화">확대 초기화</button>
+          </div>
         </div>
 
         <div id="liveInfoNotice" class="info-notice hidden"></div>
@@ -188,6 +194,7 @@
               </div>
               <p class="panel-subtitle">목표 비중(70:20:10) 대비 종목별 괴리율(%p) 추이</p>
             </div>
+            <button type="button" id="resetDriftZoomBtn" class="mini-action-btn" title="차트 확대/이동 초기화">확대 초기화</button>
           </div>
 
           <div id="driftSignalBanner" class="signal-banner signal-hold">

@@ -108,6 +108,14 @@
           const x = pt.x;
           const y = pt.y;
           if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+          if (
+            x < chartArea.left - 1 ||
+            x > chartArea.right + 1 ||
+            y < chartArea.top - 1 ||
+            y > chartArea.bottom + 1
+          ) {
+            return;
+          }
 
           const isStart = ev.eventType === 'start';
           const accent = isStart
@@ -371,6 +379,20 @@
               boxWidth: 8,
               padding: 16,
               font: { family: 'Pretendard', size: 12, weight: '600' },
+            },
+          },
+          zoom: {
+            limits: {
+              y: { minRange: 100000 },
+            },
+            pan: {
+              enabled: true,
+              mode: 'xy',
+            },
+            zoom: {
+              wheel: { enabled: true, speed: 0.1 },
+              pinch: { enabled: true },
+              mode: 'xy',
             },
           },
           tooltip: {
@@ -679,6 +701,20 @@
               },
             },
           },
+          zoom: {
+            limits: {
+              y: { minRange: 2 },
+            },
+            pan: {
+              enabled: true,
+              mode: 'xy',
+            },
+            zoom: {
+              wheel: { enabled: true, speed: 0.1 },
+              pinch: { enabled: true },
+              mode: 'xy',
+            },
+          },
           tooltip: {
             backgroundColor: colors.tooltipBg,
             titleColor: colors.tooltipText,
@@ -778,9 +814,23 @@
   }
 
   function bindControls() {
-    el('themeToggleBtn').addEventListener('click', () => {
+    el('themeToggleBtn')?.addEventListener('click', () => {
       applyTheme(state.theme === 'dark' ? 'light' : 'dark');
       renderAll();
+    });
+
+    el('resetPerfZoomBtn')?.addEventListener('click', () => {
+      state.perfChart?.resetZoom?.();
+    });
+    el('performanceChart')?.addEventListener('dblclick', () => {
+      state.perfChart?.resetZoom?.();
+    });
+
+    el('resetDriftZoomBtn')?.addEventListener('click', () => {
+      state.driftChart?.resetZoom?.();
+    });
+    el('driftChart')?.addEventListener('dblclick', () => {
+      state.driftChart?.resetZoom?.();
     });
   }
 

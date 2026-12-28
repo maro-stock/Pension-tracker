@@ -379,6 +379,49 @@ body {
   width: 100%;
 }
 
+.chart-wrapper canvas,
+.ma-chart-wrapper canvas {
+  cursor: grab;
+}
+
+.chart-wrapper canvas:active,
+.ma-chart-wrapper canvas:active {
+  cursor: grabbing;
+}
+
+.chart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoom-hint {
+  font-size: 0.76rem;
+  color: var(--text-subtle);
+}
+
+.mini-action-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mini-action-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 /* Tables */
 .table-wrap {
   overflow-x: auto;
