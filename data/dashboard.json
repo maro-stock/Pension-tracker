@@ -2,15 +2,15 @@
   "meta": {
     "title": "절세계좌 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "updatedAtKst": "2026-12-30 21:18:56 KST",
+    "updatedAtKst": "2026-12-30 21:19:43 KST",
     "latestTradingDate": "2026-12-30",
-    "dataMode": "seed_preview",
+    "dataMode": "live",
     "sources": {
-      "367380": "seed",
-      "411060": "seed",
-      "458730": "seed",
-      "459580": "seed",
-      "477080": "seed"
+      "367380": "naver",
+      "411060": "naver",
+      "458730": "naver",
+      "459580": "naver",
+      "477080": "naver"
     }
   },
   "etfPrices": {
@@ -18,46 +18,46 @@
       "code": "367380",
       "name": "ACE 미국나스닥100",
       "shortName": "나스닥100",
-      "price": 28395,
-      "prevPrice": 28310,
-      "dailyChangePct": 0.3,
-      "source": "seed"
+      "price": 28290,
+      "prevPrice": 28330,
+      "dailyChangePct": -0.14,
+      "source": "naver"
     },
     "411060": {
       "code": "411060",
       "name": "ACE KRX금현물",
       "shortName": "KRX금현물",
-      "price": 21420,
-      "prevPrice": 21450,
-      "dailyChangePct": -0.14,
-      "source": "seed"
+      "price": 21350,
+      "prevPrice": 21645,
+      "dailyChangePct": -1.36,
+      "source": "naver"
     },
     "458730": {
       "code": "458730",
       "name": "TIGER 미국배당다우존스",
       "shortName": "미국배당다우",
       "price": 14850,
-      "prevPrice": 14835,
-      "dailyChangePct": 0.1,
-      "source": "seed"
+      "prevPrice": 14765,
+      "dailyChangePct": 0.58,
+      "source": "naver"
     },
     "459580": {
       "code": "459580",
       "name": "KODEX CD금리액티브(합성)",
       "shortName": "CD금리 안전자산",
-      "price": 1058300,
-      "prevPrice": 1058250,
-      "dailyChangePct": 0,
-      "source": "seed"
+      "price": 1073735,
+      "prevPrice": 1073630,
+      "dailyChangePct": 0.01,
+      "source": "naver"
     },
     "477080": {
       "code": "477080",
       "name": "RISE CD금리액티브(합성)",
       "shortName": "RISE CD금리",
-      "price": 108535,
-      "prevPrice": 108510,
-      "dailyChangePct": 0.02,
-      "source": "seed"
+      "price": 108525,
+      "prevPrice": 108495,
+      "dailyChangePct": 0.03,
+      "source": "naver"
     }
   },
   "trackers": {
@@ -97,11 +97,11 @@
         "label": "연금저축 포트폴리오 트래커",
         "subtitle": "연금저축 70:20:10 · 총액 1,000만 원 기준 비례 환산",
         "virtualPrincipal": 10691870,
-        "virtualValue": 10740422,
-        "virtualProfit": 48552,
-        "simpleReturnPct": 0.45,
-        "twrPct": 0.48,
-        "dailyChangePct": 0.21,
+        "virtualValue": 10675711,
+        "virtualProfit": -16159,
+        "simpleReturnPct": -0.15,
+        "twrPct": -0.15,
+        "dailyChangePct": -0.13,
         "weightDriftAlertPct": 5,
         "rebalanceStatus": {
           "mode": "band_and_annual",
@@ -113,8 +113,8 @@
           "annualRebalanceMonth": 12,
           "maxDriftCode": "367380",
           "maxDriftName": "나스닥100",
-          "maxDriftPct": -0.52,
-          "summary": "현재 최대 비중 괴리는 나스닥100 -0.5%p로, 기준(±5%p) 이내입니다."
+          "maxDriftPct": -0.76,
+          "summary": "현재 최대 비중 괴리는 나스닥100 -0.8%p로, 기준(±5%p) 이내입니다."
         },
         "holdings": [
           {
@@ -122,16 +122,16 @@
             "name": "ACE 미국나스닥100",
             "shortName": "나스닥100",
             "color": "#3b82f6",
-            "price": 28395,
-            "dailyChangePct": 0.3,
-            "virtualShares": 262.8079,
-            "avgCost": 28217.24,
+            "price": 28290,
+            "dailyChangePct": -0.14,
+            "virtualShares": 261.2981,
+            "avgCost": 28380.27,
             "virtualCost": 7415712,
-            "virtualValue": 7462430,
-            "returnPct": 0.63,
+            "virtualValue": 7392123,
+            "returnPct": -0.32,
             "targetWeightPct": 70,
-            "weightPct": 69.48,
-            "driftPct": -0.52,
+            "weightPct": 69.24,
+            "driftPct": -0.76,
             "needsRebalance": false
           },
           {
@@ -140,15 +140,15 @@
             "shortName": "미국배당다우",
             "color": "#10b981",
             "price": 14850,
-            "dailyChangePct": 0.1,
-            "virtualShares": 145.029,
-            "avgCost": 14684.26,
+            "dailyChangePct": 0.58,
+            "virtualShares": 145.2782,
+            "avgCost": 14659.07,
             "virtualCost": 2129643,
-            "virtualValue": 2153680,
-            "returnPct": 1.13,
+            "virtualValue": 2157381,
+            "returnPct": 1.3,
             "targetWeightPct": 20,
-            "weightPct": 20.05,
-            "driftPct": 0.05,
+            "weightPct": 20.21,
+            "driftPct": 0.21,
             "needsRebalance": false
           },
           {
@@ -156,16 +156,16 @@
             "name": "ACE KRX금현물",
             "shortName": "KRX금현물",
             "color": "#f59e0b",
-            "price": 21420,
-            "dailyChangePct": -0.14,
-            "virtualShares": 52.4889,
-            "avgCost": 21843,
+            "price": 21350,
+            "dailyChangePct": -1.36,
+            "virtualShares": 52.7497,
+            "avgCost": 21735,
             "virtualCost": 1146515,
-            "virtualValue": 1124312,
-            "returnPct": -1.94,
+            "virtualValue": 1126206,
+            "returnPct": -1.77,
             "targetWeightPct": 10,
-            "weightPct": 10.47,
-            "driftPct": 0.47,
+            "weightPct": 10.55,
+            "driftPct": 0.55,
             "needsRebalance": false
           }
         ],
@@ -207,24 +207,24 @@
         },
         {
           "date": "2026-12-24",
-          "value": 10038933,
+          "value": 10000470,
           "principal": 10000000,
-          "simpleReturnPct": 0.39,
-          "twrPct": 0.39,
-          "dailyChangePct": 0.39,
-          "nasdaqValue": 10045379,
-          "nasdaqReturnPct": 0.45,
-          "cdValue": 10001002,
-          "cdReturnPct": 0.01,
+          "simpleReturnPct": 0,
+          "twrPct": 0,
+          "dailyChangePct": 0,
+          "nasdaqValue": 9982385,
+          "nasdaqReturnPct": -0.18,
+          "cdValue": 10000047,
+          "cdReturnPct": 0,
           "weights": {
-            "367380": 67.95,
-            "411060": 11.46,
-            "458730": 20.58
+            "367380": 67.79,
+            "411060": 11.56,
+            "458730": 20.65
           },
           "drifts": {
-            "367380": -2.05,
-            "411060": 1.46,
-            "458730": 0.58
+            "367380": -2.21,
+            "411060": 1.56,
+            "458730": 0.65
           },
           "eventType": null,
           "eventLabel": null,
@@ -232,24 +232,24 @@
         },
         {
           "date": "2026-12-28",
-          "value": 10712400,
+          "value": 10674002,
           "principal": 10691870,
-          "simpleReturnPct": 0.19,
-          "twrPct": 0.22,
+          "simpleReturnPct": -0.17,
+          "twrPct": -0.17,
           "dailyChangePct": -0.17,
-          "nasdaqValue": 10707080,
-          "nasdaqReturnPct": 0.14,
-          "cdValue": 10694828,
-          "cdReturnPct": 0.03,
+          "nasdaqValue": 10644264,
+          "nasdaqReturnPct": -0.45,
+          "cdValue": 10692904,
+          "cdReturnPct": 0.01,
           "weights": {
-            "367380": 69.32,
-            "411060": 10.62,
-            "458730": 20.06
+            "367380": 69.17,
+            "411060": 10.71,
+            "458730": 20.12
           },
           "drifts": {
-            "367380": -0.68,
-            "411060": 0.62,
-            "458730": 0.06
+            "367380": -0.83,
+            "411060": 0.71,
+            "458730": 0.12
           },
           "eventType": "deposit",
           "eventLabel": "26년 연금저축 납입한도 채움",
@@ -257,23 +257,23 @@
         },
         {
           "date": "2026-12-29",
-          "value": 10717483,
+          "value": 10689375,
           "principal": 10691870,
-          "simpleReturnPct": 0.24,
-          "twrPct": 0.26,
-          "dailyChangePct": 0.05,
-          "nasdaqValue": 10727922,
-          "nasdaqReturnPct": 0.34,
-          "cdValue": 10695333,
-          "cdReturnPct": 0.03,
+          "simpleReturnPct": -0.02,
+          "twrPct": -0.02,
+          "dailyChangePct": 0.14,
+          "nasdaqValue": 10672518,
+          "nasdaqReturnPct": -0.18,
+          "cdValue": 10698036,
+          "cdReturnPct": 0.06,
           "weights": {
-            "367380": 69.42,
-            "411060": 10.51,
+            "367380": 69.25,
+            "411060": 10.68,
             "458730": 20.07
           },
           "drifts": {
-            "367380": -0.58,
-            "411060": 0.51,
+            "367380": -0.75,
+            "411060": 0.68,
             "458730": 0.07
           },
           "eventType": null,
@@ -282,24 +282,24 @@
         },
         {
           "date": "2026-12-30",
-          "value": 10740422,
+          "value": 10675711,
           "principal": 10691870,
-          "simpleReturnPct": 0.45,
-          "twrPct": 0.48,
-          "dailyChangePct": 0.21,
-          "nasdaqValue": 10760132,
-          "nasdaqReturnPct": 0.64,
-          "cdValue": 10695839,
-          "cdReturnPct": 0.04,
+          "simpleReturnPct": -0.15,
+          "twrPct": -0.15,
+          "dailyChangePct": -0.13,
+          "nasdaqValue": 10657449,
+          "nasdaqReturnPct": -0.32,
+          "cdValue": 10699082,
+          "cdReturnPct": 0.07,
           "weights": {
-            "367380": 69.48,
-            "411060": 10.47,
-            "458730": 20.05
+            "367380": 69.24,
+            "411060": 10.55,
+            "458730": 20.21
           },
           "drifts": {
-            "367380": -0.52,
-            "411060": 0.47,
-            "458730": 0.05
+            "367380": -0.76,
+            "411060": 0.55,
+            "458730": 0.21
           },
           "eventType": null,
           "eventLabel": null,
@@ -308,39 +308,39 @@
       ],
       "liveMetrics": {
         "portfolio": {
-          "finalValue": 10740422,
+          "finalValue": 10675711,
           "finalPrincipal": 10691870,
-          "totalReturnPct": 0.45,
-          "twrPct": 0.48,
+          "totalReturnPct": -0.15,
+          "twrPct": -0.15,
           "mddPct": -0.17,
-          "volatilityPct": 3.8,
+          "volatilityPct": 2.26,
           "startDate": "2026-12-24 (시가)",
           "endDate": "2026-12-30",
-          "alphaVsNasdaqPct": -0.19,
-          "alphaVsCdPct": 0.41
+          "alphaVsNasdaqPct": 0.17,
+          "alphaVsCdPct": -0.22
         },
         "nasdaq100": {
-          "finalValue": 10760132,
+          "finalValue": 10657449,
           "finalPrincipal": 10691870,
-          "totalReturnPct": 0.64,
-          "twrPct": 0.67,
-          "mddPct": -0.28,
-          "volatilityPct": 5.03,
+          "totalReturnPct": -0.32,
+          "twrPct": -0.33,
+          "mddPct": -0.46,
+          "volatilityPct": 3.81,
           "startDate": "2026-12-24 (시가)",
           "endDate": "2026-12-30",
           "alphaVsNasdaqPct": 0,
-          "alphaVsCdPct": 0.6
+          "alphaVsCdPct": -0.39
         },
         "cdRate": {
-          "finalValue": 10695839,
+          "finalValue": 10699082,
           "finalPrincipal": 10691870,
-          "totalReturnPct": 0.04,
-          "twrPct": 0.04,
+          "totalReturnPct": 0.07,
+          "twrPct": 0.07,
           "mddPct": 0,
-          "volatilityPct": 0.1,
+          "volatilityPct": 0.34,
           "startDate": "2026-12-24 (시가)",
           "endDate": "2026-12-30",
-          "alphaVsNasdaqPct": -0.6,
+          "alphaVsNasdaqPct": 0.39,
           "alphaVsCdPct": 0
         }
       },
@@ -360,8 +360,8 @@
           "annualRebalanceMonth": 12,
           "maxDriftCode": "367380",
           "maxDriftName": "나스닥100",
-          "maxDriftPct": -0.52,
-          "summary": "현재 최대 비중 괴리는 나스닥100 -0.5%p로, 기준(±5%p) 이내입니다."
+          "maxDriftPct": -0.76,
+          "summary": "현재 최대 비중 괴리는 나스닥100 -0.8%p로, 기준(±5%p) 이내입니다."
         },
         "items": [
           {
@@ -369,9 +369,9 @@
             "name": "ACE 미국나스닥100",
             "shortName": "나스닥100",
             "color": "#3b82f6",
-            "weightPct": 69.48,
+            "weightPct": 69.24,
             "targetWeightPct": 70,
-            "driftPct": -0.52,
+            "driftPct": -0.76,
             "needsRebalance": false
           },
           {
@@ -379,9 +379,9 @@
             "name": "TIGER 미국배당다우존스",
             "shortName": "미국배당다우",
             "color": "#10b981",
-            "weightPct": 20.05,
+            "weightPct": 20.21,
             "targetWeightPct": 20,
-            "driftPct": 0.05,
+            "driftPct": 0.21,
             "needsRebalance": false
           },
           {
@@ -389,9 +389,9 @@
             "name": "ACE KRX금현물",
             "shortName": "KRX금현물",
             "color": "#f59e0b",
-            "weightPct": 10.47,
+            "weightPct": 10.55,
             "targetWeightPct": 10,
-            "driftPct": 0.47,
+            "driftPct": 0.55,
             "needsRebalance": false
           }
         ],
@@ -415,14 +415,14 @@
           {
             "date": "2026-12-24",
             "drifts": {
-              "367380": -2.05,
-              "411060": 1.46,
-              "458730": 0.58
+              "367380": -2.21,
+              "411060": 1.56,
+              "458730": 0.65
             },
             "weights": {
-              "367380": 67.95,
-              "411060": 11.46,
-              "458730": 20.58
+              "367380": 67.79,
+              "411060": 11.56,
+              "458730": 20.65
             },
             "eventType": null,
             "eventLabel": null,
@@ -431,14 +431,14 @@
           {
             "date": "2026-12-28",
             "drifts": {
-              "367380": -0.68,
-              "411060": 0.62,
-              "458730": 0.06
+              "367380": -0.83,
+              "411060": 0.71,
+              "458730": 0.12
             },
             "weights": {
-              "367380": 69.32,
-              "411060": 10.62,
-              "458730": 20.06
+              "367380": 69.17,
+              "411060": 10.71,
+              "458730": 20.12
             },
             "eventType": "deposit",
             "eventLabel": "26년 연금저축 납입한도 채움",
@@ -447,13 +447,13 @@
           {
             "date": "2026-12-29",
             "drifts": {
-              "367380": -0.58,
-              "411060": 0.51,
+              "367380": -0.75,
+              "411060": 0.68,
               "458730": 0.07
             },
             "weights": {
-              "367380": 69.42,
-              "411060": 10.51,
+              "367380": 69.25,
+              "411060": 10.68,
               "458730": 20.07
             },
             "eventType": null,
@@ -463,14 +463,14 @@
           {
             "date": "2026-12-30",
             "drifts": {
-              "367380": -0.52,
-              "411060": 0.47,
-              "458730": 0.05
+              "367380": -0.76,
+              "411060": 0.55,
+              "458730": 0.21
             },
             "weights": {
-              "367380": 69.48,
-              "411060": 10.47,
-              "458730": 20.05
+              "367380": 69.24,
+              "411060": 10.55,
+              "458730": 20.21
             },
             "eventType": null,
             "eventLabel": null,
@@ -514,11 +514,11 @@
         "label": "ISA 포트폴리오 트래커",
         "subtitle": "중개형 ISA 60:20:20 · 총액 1,000만 원 기준 비례 환산",
         "virtualPrincipal": 10000000,
-        "virtualValue": 10019380,
-        "virtualProfit": 19380,
-        "simpleReturnPct": 0.19,
-        "twrPct": 0.19,
-        "dailyChangePct": 0.19,
+        "virtualValue": 10033274,
+        "virtualProfit": 33274,
+        "simpleReturnPct": 0.33,
+        "twrPct": 0.33,
+        "dailyChangePct": 0.33,
         "weightDriftAlertPct": null,
         "rebalanceStatus": {
           "mode": "annual_deposit",
@@ -530,9 +530,9 @@
           "annualRebalanceMonth": null,
           "maxDriftCode": "477080",
           "maxDriftName": "RISE CD금리",
-          "maxDriftPct": -1.18,
+          "maxDriftPct": -1.2,
           "priorityBuyName": "RISE CD금리",
-          "priorityBuyDriftPct": -1.18,
+          "priorityBuyDriftPct": -1.2,
           "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 신규 금액 납입 시 부족한 종목부터 채워 60:20:20을 복원합니다."
         },
         "holdings": [
@@ -541,16 +541,16 @@
             "name": "ACE 미국나스닥100",
             "shortName": "나스닥100",
             "color": "#3b82f6",
-            "price": 28395,
-            "dailyChangePct": 0.3,
-            "virtualShares": 212.0711,
-            "avgCost": 28330,
+            "price": 28290,
+            "dailyChangePct": -0.14,
+            "virtualShares": 213.5789,
+            "avgCost": 28130,
             "virtualCost": 6007974,
-            "virtualValue": 6021759,
-            "returnPct": 0.23,
+            "virtualValue": 6042147,
+            "returnPct": 0.57,
             "targetWeightPct": 60,
-            "weightPct": 60.1,
-            "driftPct": 0.1,
+            "weightPct": 60.22,
+            "driftPct": 0.22,
             "needsRebalance": false
           },
           {
@@ -558,16 +558,16 @@
             "name": "ACE KRX금현물",
             "shortName": "KRX금현물",
             "color": "#f59e0b",
-            "price": 21420,
-            "dailyChangePct": -0.14,
-            "virtualShares": 98.5769,
-            "avgCost": 21365,
+            "price": 21350,
+            "dailyChangePct": -1.36,
+            "virtualShares": 98.6,
+            "avgCost": 21360,
             "virtualCost": 2106096,
-            "virtualValue": 2111518,
-            "returnPct": 0.26,
+            "virtualValue": 2105110,
+            "returnPct": -0.05,
             "targetWeightPct": 20,
-            "weightPct": 21.07,
-            "driftPct": 1.07,
+            "weightPct": 20.98,
+            "driftPct": 0.98,
             "needsRebalance": false
           },
           {
@@ -575,16 +575,16 @@
             "name": "RISE CD금리액티브(합성)",
             "shortName": "RISE CD금리",
             "color": "#14b8a6",
-            "price": 108535,
-            "dailyChangePct": 0.02,
-            "virtualShares": 17.3778,
-            "avgCost": 108525,
+            "price": 108525,
+            "dailyChangePct": 0.03,
+            "virtualShares": 17.3786,
+            "avgCost": 108520,
             "virtualCost": 1885930,
-            "virtualValue": 1886104,
-            "returnPct": 0.01,
+            "virtualValue": 1886017,
+            "returnPct": 0,
             "targetWeightPct": 20,
-            "weightPct": 18.82,
-            "driftPct": -1.18,
+            "weightPct": 18.8,
+            "driftPct": -1.2,
             "needsRebalance": false
           }
         ],
@@ -619,24 +619,24 @@
         },
         {
           "date": "2026-12-30",
-          "value": 10019380,
+          "value": 10033274,
           "principal": 10000000,
-          "simpleReturnPct": 0.19,
-          "twrPct": 0.19,
-          "dailyChangePct": 0.19,
-          "nasdaqValue": 10022944,
-          "nasdaqReturnPct": 0.23,
-          "cdValue": 10000921,
-          "cdReturnPct": 0.01,
+          "simpleReturnPct": 0.33,
+          "twrPct": 0.33,
+          "dailyChangePct": 0.33,
+          "nasdaqValue": 10056879,
+          "nasdaqReturnPct": 0.57,
+          "cdValue": 10000461,
+          "cdReturnPct": 0,
           "weights": {
-            "367380": 60.1,
-            "411060": 21.07,
-            "477080": 18.82
+            "367380": 60.22,
+            "411060": 20.98,
+            "477080": 18.8
           },
           "drifts": {
-            "367380": 0.1,
-            "411060": 1.07,
-            "477080": -1.18
+            "367380": 0.22,
+            "411060": 0.98,
+            "477080": -1.2
           },
           "eventType": null,
           "eventLabel": null,
@@ -645,39 +645,39 @@
       ],
       "liveMetrics": {
         "portfolio": {
-          "finalValue": 10019380,
+          "finalValue": 10033274,
           "finalPrincipal": 10000000,
-          "totalReturnPct": 0.19,
-          "twrPct": 0.19,
+          "totalReturnPct": 0.33,
+          "twrPct": 0.33,
           "mddPct": 0,
           "volatilityPct": null,
           "startDate": "2026-12-30 (시가)",
           "endDate": "2026-12-30",
-          "alphaVsNasdaqPct": -0.04,
-          "alphaVsCdPct": 0.18
+          "alphaVsNasdaqPct": -0.24,
+          "alphaVsCdPct": 0.33
         },
         "nasdaq100": {
-          "finalValue": 10022944,
+          "finalValue": 10056879,
           "finalPrincipal": 10000000,
-          "totalReturnPct": 0.23,
-          "twrPct": 0.23,
+          "totalReturnPct": 0.57,
+          "twrPct": 0.57,
           "mddPct": 0,
           "volatilityPct": null,
           "startDate": "2026-12-30 (시가)",
           "endDate": "2026-12-30",
           "alphaVsNasdaqPct": 0,
-          "alphaVsCdPct": 0.22
+          "alphaVsCdPct": 0.57
         },
         "cdRate": {
-          "finalValue": 10000921,
+          "finalValue": 10000461,
           "finalPrincipal": 10000000,
-          "totalReturnPct": 0.01,
-          "twrPct": 0.01,
+          "totalReturnPct": 0,
+          "twrPct": 0,
           "mddPct": 0,
           "volatilityPct": null,
           "startDate": "2026-12-30 (시가)",
           "endDate": "2026-12-30",
-          "alphaVsNasdaqPct": -0.22,
+          "alphaVsNasdaqPct": -0.57,
           "alphaVsCdPct": 0
         }
       },
@@ -697,9 +697,9 @@
           "annualRebalanceMonth": null,
           "maxDriftCode": "477080",
           "maxDriftName": "RISE CD금리",
-          "maxDriftPct": -1.18,
+          "maxDriftPct": -1.2,
           "priorityBuyName": "RISE CD금리",
-          "priorityBuyDriftPct": -1.18,
+          "priorityBuyDriftPct": -1.2,
           "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 신규 금액 납입 시 부족한 종목부터 채워 60:20:20을 복원합니다."
         },
         "items": [
@@ -708,9 +708,9 @@
             "name": "ACE 미국나스닥100",
             "shortName": "나스닥100",
             "color": "#3b82f6",
-            "weightPct": 60.1,
+            "weightPct": 60.22,
             "targetWeightPct": 60,
-            "driftPct": 0.1,
+            "driftPct": 0.22,
             "needsRebalance": false
           },
           {
@@ -718,9 +718,9 @@
             "name": "ACE KRX금현물",
             "shortName": "KRX금현물",
             "color": "#f59e0b",
-            "weightPct": 21.07,
+            "weightPct": 20.98,
             "targetWeightPct": 20,
-            "driftPct": 1.07,
+            "driftPct": 0.98,
             "needsRebalance": false
           },
           {
@@ -728,9 +728,9 @@
             "name": "RISE CD금리액티브(합성)",
             "shortName": "RISE CD금리",
             "color": "#14b8a6",
-            "weightPct": 18.82,
+            "weightPct": 18.8,
             "targetWeightPct": 20,
-            "driftPct": -1.18,
+            "driftPct": -1.2,
             "needsRebalance": false
           }
         ],
@@ -754,14 +754,14 @@
           {
             "date": "2026-12-30",
             "drifts": {
-              "367380": 0.1,
-              "411060": 1.07,
-              "477080": -1.18
+              "367380": 0.22,
+              "411060": 0.98,
+              "477080": -1.2
             },
             "weights": {
-              "367380": 60.1,
-              "411060": 21.07,
-              "477080": 18.82
+              "367380": 60.22,
+              "411060": 20.98,
+              "477080": 18.8
             },
             "eventType": null,
             "eventLabel": null,
