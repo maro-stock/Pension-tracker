@@ -734,8 +734,8 @@ function buildTrackerPayload(config, trackerCfg, alignedRows, latestRow, prevRow
       mode: 'annual_deposit',
       needsRebalance: false,
       level: 'hold',
-      badge: '보유 유지 (연 1회)',
-      tagText: '연 1회 · 납입 시',
+      badge: '보유 유지 (납입 시 조정)',
+      tagText: '신규 납입 시',
       thresholdPct: null,
       annualRebalanceMonth: null,
       maxDriftCode: maxDriftItem.code,
@@ -745,8 +745,8 @@ function buildTrackerPayload(config, trackerCfg, alignedRows, latestRow, prevRow
       priorityBuyDriftPct: mostUnderweight.driftPct,
       summary:
         mostUnderweight.driftPct < -0.05
-          ? `현재 목표 대비 가장 부족한 종목은 ${mostUnderweight.shortName} (${mostUnderweight.driftPct.toFixed(1)}%p)입니다. 중간 매매 없이 다음 신규 납입금으로 부족한 비중부터 채워 ${trackerCfg.targetSummary}을 복원합니다.`
-          : `현재 목표 비중(${trackerCfg.targetSummary})과 거의 일치합니다. 매년 신규 납입 시 부족한 비중부터 채워 복원합니다.`,
+          ? `현재 목표 대비 가장 부족한 종목은 ${mostUnderweight.shortName} (${mostUnderweight.driftPct.toFixed(1)}%p)입니다. 중간 매매 없이 신규 금액 납입 시 부족한 종목부터 채워 ${trackerCfg.targetSummary}을 복원합니다.`
+          : `현재 목표 비중(${trackerCfg.targetSummary})과 거의 일치합니다. 신규 금액 납입 시 부족한 비중부터 채워 복원합니다.`,
     };
   } else {
     const needsRebalance = snapshot.items.some((item) => item.needsRebalance);

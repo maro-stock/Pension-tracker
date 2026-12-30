@@ -156,7 +156,7 @@
       "rebalanceRule": {
         "mode": "annual_deposit",
         "strategy": "annual_deposit",
-        "strategyLabel": "연 1회 · 신규 납입 시",
+        "strategyLabel": "신규 납입 시 · 매도 없음",
         "weightDriftAlertPct": null,
         "annualRebalanceMonth": null
       },

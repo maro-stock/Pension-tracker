@@ -2,7 +2,7 @@
   "meta": {
     "title": "절세계좌 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "updatedAtKst": "2026-12-30 21:15:58 KST",
+    "updatedAtKst": "2026-12-30 21:18:56 KST",
     "latestTradingDate": "2026-12-30",
     "dataMode": "seed_preview",
     "sources": {
@@ -524,8 +524,8 @@
           "mode": "annual_deposit",
           "needsRebalance": false,
           "level": "hold",
-          "badge": "보유 유지 (연 1회)",
-          "tagText": "연 1회 · 납입 시",
+          "badge": "보유 유지 (납입 시 조정)",
+          "tagText": "신규 납입 시",
           "thresholdPct": null,
           "annualRebalanceMonth": null,
           "maxDriftCode": "477080",
@@ -533,7 +533,7 @@
           "maxDriftPct": -1.18,
           "priorityBuyName": "RISE CD금리",
           "priorityBuyDriftPct": -1.18,
-          "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 다음 신규 납입금으로 부족한 비중부터 채워 60:20:20을 복원합니다."
+          "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 신규 금액 납입 시 부족한 종목부터 채워 60:20:20을 복원합니다."
         },
         "holdings": [
           {
@@ -691,8 +691,8 @@
           "mode": "annual_deposit",
           "needsRebalance": false,
           "level": "hold",
-          "badge": "보유 유지 (연 1회)",
-          "tagText": "연 1회 · 납입 시",
+          "badge": "보유 유지 (납입 시 조정)",
+          "tagText": "신규 납입 시",
           "thresholdPct": null,
           "annualRebalanceMonth": null,
           "maxDriftCode": "477080",
@@ -700,7 +700,7 @@
           "maxDriftPct": -1.18,
           "priorityBuyName": "RISE CD금리",
           "priorityBuyDriftPct": -1.18,
-          "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 다음 신규 납입금으로 부족한 비중부터 채워 60:20:20을 복원합니다."
+          "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 신규 금액 납입 시 부족한 종목부터 채워 60:20:20을 복원합니다."
         },
         "items": [
           {

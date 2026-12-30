@@ -308,7 +308,7 @@
       const isAnnualOnly = reb.mode === 'annual_deposit';
       const tag = el('kpiRebTag');
       if (tag) {
-        tag.textContent = reb.tagText || (isAnnualOnly ? '연 1회 · 납입 시' : `연 1회 / ±${reb.thresholdPct}%p`);
+        tag.textContent = reb.tagText || (isAnnualOnly ? '신규 납입 시' : `연 1회 / ±${reb.thresholdPct}%p`);
         tag.className = `kpi-tag ${reb.level}`;
       }
       if (el('kpiRebStatus')) el('kpiRebStatus').textContent = reb.badge;
@@ -318,7 +318,7 @@
       }
       if (el('kpiRebFoot')) {
         el('kpiRebFoot').textContent = isAnnualOnly
-          ? '매년 신규 납입 시 부족한 종목 우선 매수'
+          ? '신규 금액 납입 시 부족한 종목 우선 매수'
           : `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
       }
     }
@@ -643,7 +643,7 @@
     const canvas = el('driftChart');
     if (!banner || !canvas) return;
     if (el('driftHeaderTag')) {
-      el('driftHeaderTag').textContent = isAnnualOnly ? '연 1회 · 신규 납입 시' : `±${th}%p 밴드 · 연 1회`;
+      el('driftHeaderTag').textContent = isAnnualOnly ? '신규 납입 시 · 매도 없음' : `±${th}%p 밴드 · 연 1회`;
     }
     if (el('driftSubtitle')) {
       el('driftSubtitle').textContent = `목표 비중(${tracker.targetSummary}) 대비 종목별 괴리율(%p) 추이`;
@@ -651,7 +651,7 @@
     banner.className = `signal-banner signal-${status.level}`;
     if (el('driftSignalBadge')) el('driftSignalBadge').textContent = status.badge;
     if (el('driftAnnualText')) {
-      el('driftAnnualText').textContent = isAnnualOnly ? '기준: 매년 신규 납입 시' : `정기: 매년 ${dm.annualRebalanceMonth}월`;
+      el('driftAnnualText').textContent = isAnnualOnly ? '기준: 신규 금액 납입 시' : `정기: 매년 ${dm.annualRebalanceMonth}월`;
     }
     if (el('driftSignalSummary')) el('driftSignalSummary').textContent = status.summary;
 
@@ -675,8 +675,8 @@
     if (el('driftRulesList')) {
       if (isAnnualOnly) {
         el('driftRulesList').innerHTML = `
-          <li><strong>실행 시점:</strong> 매년 <strong>신규 납입하는 날 딱 연 1회</strong>만 리밸런싱 (중간에 분기·월 단위로 자주 매매하지 않음)</li>
-          <li><strong>실행 방법:</strong> 기존 종목을 매도하지 않고, <strong>새로 넣는 납입금으로 -괴리(목표보다 부족한) 종목부터 채워</strong> <strong>${tracker.targetSummary}</strong> 복원</li>
+          <li><strong>실행 시점:</strong> <strong>신규 금액이 들어올 때마다</strong> 맞춰서 매수 (보유 중 잦은 매매 없음)</li>
+          <li><strong>실행 방법:</strong> 기존 종목을 매도하지 않고, <strong>새로 넣는 금액으로 -괴리(목표보다 부족한) 종목부터 채워</strong> <strong>${tracker.targetSummary}</strong> 복원</li>
           <li><strong>이유 (3년 중기 전략):</strong> 잦은 매매는 상승 추세를 깎아먹고 하락장에서 CD금리 방패를 너무 빨리 소진할 수 있기 때문</li>
         `;
       } else {
