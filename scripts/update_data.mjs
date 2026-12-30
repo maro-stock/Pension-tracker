@@ -697,7 +697,7 @@ function buildHoldingsSnapshot(config, trackerCfg, holdings, latestPrices, prevP
     const driftPct = weightPct - row.targetWeightPct;
     row.weightPct = round(weightPct, 2);
     row.driftPct = round(driftPct, 2);
-    row.needsRebalance = Math.abs(driftPct) >= weightDriftAlertPct;
+    row.needsRebalance = weightDriftAlertPct != null && Math.abs(driftPct) >= weightDriftAlertPct;
   }
 
   return {
@@ -711,8 +711,10 @@ function buildHoldingsSnapshot(config, trackerCfg, holdings, latestPrices, prevP
 
 function buildTrackerPayload(config, trackerCfg, alignedRows, latestRow, prevRow, prevAnchor) {
   const rule = trackerCfg.rebalanceRule || {};
-  const weightDriftAlertPct = Number(rule.weightDriftAlertPct ?? 5.0);
-  const annualRebalanceMonth = Number(rule.annualRebalanceMonth ?? 12);
+  const mode = rule.mode || 'band_and_annual';
+  const isAnnualOnly = mode === 'annual_deposit';
+  const weightDriftAlertPct = isAnnualOnly ? null : Number(rule.weightDriftAlertPct ?? 5.0);
+  const annualRebalanceMonth = isAnnualOnly ? null : Number(rule.annualRebalanceMonth ?? 12);
   const anchorDate = resolveAnchorDate(trackerCfg, prevAnchor, alignedRows);
 
   const live = simulateLiveTracker(trackerCfg, alignedRows, anchorDate);
@@ -722,23 +724,52 @@ function buildTrackerPayload(config, trackerCfg, alignedRows, latestRow, prevRow
   const maxDriftItem = snapshot.items.reduce((max, item) =>
     Math.abs(item.driftPct) > Math.abs(max.driftPct) ? item : max
   );
-  const needsRebalance = snapshot.items.some((item) => item.needsRebalance);
-  const driftSign = maxDriftItem.driftPct > 0 ? '+' : '';
-  const rebalanceStatus = {
-    needsRebalance,
-    level: needsRebalance ? 'caution' : 'hold',
-    badge: needsRebalance ? '리밸런싱 시점 도달' : '유지 (정상 범위)',
-    thresholdPct: weightDriftAlertPct,
-    annualRebalanceMonth,
-    maxDriftCode: maxDriftItem.code,
-    maxDriftName: maxDriftItem.shortName,
-    maxDriftPct: maxDriftItem.driftPct,
-    summary: needsRebalance
-      ? `${maxDriftItem.shortName} 비중이 목표 대비 ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p 벗어나 ±${weightDriftAlertPct}%p 기준을 초과했습니다.`
-      : `현재 최대 비중 괴리는 ${maxDriftItem.shortName} ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p로, 기준(±${weightDriftAlertPct}%p) 이내입니다.`,
-  };
+  const mostUnderweight = snapshot.items.reduce((min, item) =>
+    item.driftPct < min.driftPct ? item : min
+  );
+
+  let rebalanceStatus;
+  if (isAnnualOnly) {
+    rebalanceStatus = {
+      mode: 'annual_deposit',
+      needsRebalance: false,
+      level: 'hold',
+      badge: '보유 유지 (연 1회)',
+      tagText: '연 1회 · 납입 시',
+      thresholdPct: null,
+      annualRebalanceMonth: null,
+      maxDriftCode: maxDriftItem.code,
+      maxDriftName: maxDriftItem.shortName,
+      maxDriftPct: maxDriftItem.driftPct,
+      priorityBuyName: mostUnderweight.shortName,
+      priorityBuyDriftPct: mostUnderweight.driftPct,
+      summary:
+        mostUnderweight.driftPct < -0.05
+          ? `현재 목표 대비 가장 부족한 종목은 ${mostUnderweight.shortName} (${mostUnderweight.driftPct.toFixed(1)}%p)입니다. 중간 매매 없이 다음 신규 납입금으로 부족한 비중부터 채워 ${trackerCfg.targetSummary}을 복원합니다.`
+          : `현재 목표 비중(${trackerCfg.targetSummary})과 거의 일치합니다. 매년 신규 납입 시 부족한 비중부터 채워 복원합니다.`,
+    };
+  } else {
+    const needsRebalance = snapshot.items.some((item) => item.needsRebalance);
+    const driftSign = maxDriftItem.driftPct > 0 ? '+' : '';
+    rebalanceStatus = {
+      mode: 'band_and_annual',
+      needsRebalance,
+      level: needsRebalance ? 'caution' : 'hold',
+      badge: needsRebalance ? '리밸런싱 시점 도달' : '유지 (정상 범위)',
+      tagText: `연 1회 / ±${weightDriftAlertPct}%p`,
+      thresholdPct: weightDriftAlertPct,
+      annualRebalanceMonth,
+      maxDriftCode: maxDriftItem.code,
+      maxDriftName: maxDriftItem.shortName,
+      maxDriftPct: maxDriftItem.driftPct,
+      summary: needsRebalance
+        ? `${maxDriftItem.shortName} 비중이 목표 대비 ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p 벗어나 ±${weightDriftAlertPct}%p 기준을 초과했습니다.`
+        : `현재 최대 비중 괴리는 ${maxDriftItem.shortName} ${driftSign}${maxDriftItem.driftPct.toFixed(1)}%p로, 기준(±${weightDriftAlertPct}%p) 이내입니다.`,
+    };
+  }
 
   const driftMonitor = {
+    mode,
     thresholdPct: weightDriftAlertPct,
     annualRebalanceMonth,
     annualRuleText: rule.annualRuleText || null,

@@ -2,7 +2,7 @@
   "meta": {
     "title": "절세계좌 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "updatedAtKst": "2026-12-30 21:08:55 KST",
+    "updatedAtKst": "2026-12-30 21:15:58 KST",
     "latestTradingDate": "2026-12-30",
     "dataMode": "seed_preview",
     "sources": {
@@ -104,9 +104,11 @@
         "dailyChangePct": 0.21,
         "weightDriftAlertPct": 5,
         "rebalanceStatus": {
+          "mode": "band_and_annual",
           "needsRebalance": false,
           "level": "hold",
           "badge": "유지 (정상 범위)",
+          "tagText": "연 1회 / ±5%p",
           "thresholdPct": 5,
           "annualRebalanceMonth": 12,
           "maxDriftCode": "367380",
@@ -343,14 +345,17 @@
         }
       },
       "driftMonitor": {
+        "mode": "band_and_annual",
         "thresholdPct": 5,
         "annualRebalanceMonth": 12,
         "annualRuleText": "점선을 넘지 않더라도 <strong>매년 12월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원",
         "methodRuleText": "<strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤",
         "status": {
+          "mode": "band_and_annual",
           "needsRebalance": false,
           "level": "hold",
           "badge": "유지 (정상 범위)",
+          "tagText": "연 1회 / ±5%p",
           "thresholdPct": 5,
           "annualRebalanceMonth": 12,
           "maxDriftCode": "367380",
@@ -514,17 +519,21 @@
         "simpleReturnPct": 0.19,
         "twrPct": 0.19,
         "dailyChangePct": 0.19,
-        "weightDriftAlertPct": 5,
+        "weightDriftAlertPct": null,
         "rebalanceStatus": {
+          "mode": "annual_deposit",
           "needsRebalance": false,
           "level": "hold",
-          "badge": "유지 (정상 범위)",
-          "thresholdPct": 5,
-          "annualRebalanceMonth": 12,
+          "badge": "보유 유지 (연 1회)",
+          "tagText": "연 1회 · 납입 시",
+          "thresholdPct": null,
+          "annualRebalanceMonth": null,
           "maxDriftCode": "477080",
           "maxDriftName": "RISE CD금리",
           "maxDriftPct": -1.18,
-          "summary": "현재 최대 비중 괴리는 RISE CD금리 -1.2%p로, 기준(±5%p) 이내입니다."
+          "priorityBuyName": "RISE CD금리",
+          "priorityBuyDriftPct": -1.18,
+          "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 다음 신규 납입금으로 부족한 비중부터 채워 60:20:20을 복원합니다."
         },
         "holdings": [
           {
@@ -673,20 +682,25 @@
         }
       },
       "driftMonitor": {
-        "thresholdPct": 5,
-        "annualRebalanceMonth": 12,
-        "annualRuleText": "매년 <strong>신규 납입 시 연 1회</strong> 목표 비중(<strong>60:20:20</strong>) 복원 (부족한 비중 우선 매수)",
-        "methodRuleText": "기존 종목 매도 없이 <strong>신규 납입금으로 -괴리 종목을 우선 채워</strong> 0%p 기준선으로 복원",
+        "mode": "annual_deposit",
+        "thresholdPct": null,
+        "annualRebalanceMonth": null,
+        "annualRuleText": null,
+        "methodRuleText": null,
         "status": {
+          "mode": "annual_deposit",
           "needsRebalance": false,
           "level": "hold",
-          "badge": "유지 (정상 범위)",
-          "thresholdPct": 5,
-          "annualRebalanceMonth": 12,
+          "badge": "보유 유지 (연 1회)",
+          "tagText": "연 1회 · 납입 시",
+          "thresholdPct": null,
+          "annualRebalanceMonth": null,
           "maxDriftCode": "477080",
           "maxDriftName": "RISE CD금리",
           "maxDriftPct": -1.18,
-          "summary": "현재 최대 비중 괴리는 RISE CD금리 -1.2%p로, 기준(±5%p) 이내입니다."
+          "priorityBuyName": "RISE CD금리",
+          "priorityBuyDriftPct": -1.18,
+          "summary": "현재 목표 대비 가장 부족한 종목은 RISE CD금리 (-1.2%p)입니다. 중간 매매 없이 다음 신규 납입금으로 부족한 비중부터 채워 60:20:20을 복원합니다."
         },
         "items": [
           {

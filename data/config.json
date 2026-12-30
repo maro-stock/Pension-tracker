@@ -72,6 +72,7 @@
       },
       "tickerCodes": ["367380", "458730", "411060", "459580"],
       "rebalanceRule": {
+        "mode": "band_and_annual",
         "strategy": "weight_band",
         "strategyLabel": "비중 괴리 ±5%p · 연 1회 정기",
         "weightDriftAlertPct": 5.0,
@@ -153,12 +154,11 @@
       },
       "tickerCodes": ["367380", "411060", "477080"],
       "rebalanceRule": {
-        "strategy": "weight_band",
-        "strategyLabel": "연 1회 신규 납입 · ±5%p 밴드",
-        "weightDriftAlertPct": 5.0,
-        "annualRebalanceMonth": 12,
-        "annualRuleText": "매년 <strong>신규 납입 시 연 1회</strong> 목표 비중(<strong>60:20:20</strong>) 복원 (부족한 비중 우선 매수)",
-        "methodRuleText": "기존 종목 매도 없이 <strong>신규 납입금으로 -괴리 종목을 우선 채워</strong> 0%p 기준선으로 복원"
+        "mode": "annual_deposit",
+        "strategy": "annual_deposit",
+        "strategyLabel": "연 1회 · 신규 납입 시",
+        "weightDriftAlertPct": null,
+        "annualRebalanceMonth": null
       },
       "initialVirtualPrincipal": 10000000,
       "initialWeights": {

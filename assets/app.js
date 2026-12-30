@@ -305,16 +305,21 @@
 
     const reb = port.rebalanceStatus;
     if (reb) {
+      const isAnnualOnly = reb.mode === 'annual_deposit';
       const tag = el('kpiRebTag');
       if (tag) {
-        tag.textContent = `연 1회 / ±${reb.thresholdPct}%p`;
+        tag.textContent = reb.tagText || (isAnnualOnly ? '연 1회 · 납입 시' : `연 1회 / ±${reb.thresholdPct}%p`);
         tag.className = `kpi-tag ${reb.level}`;
       }
       if (el('kpiRebStatus')) el('kpiRebStatus').textContent = reb.badge;
       setSignedText(el('kpiRebDrift'), `최대 비중 괴리 ${fmtDiffPt(reb.maxDriftPct, 1)}`, reb.maxDriftPct);
-      if (el('kpiRebLimit')) el('kpiRebLimit').textContent = `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
+      if (el('kpiRebLimit')) {
+        el('kpiRebLimit').textContent = isAnnualOnly ? '중간 매매 없음' : `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
+      }
       if (el('kpiRebFoot')) {
-        el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
+        el('kpiRebFoot').textContent = isAnnualOnly
+          ? '매년 신규 납입 시 부족한 종목 우선 매수'
+          : `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
       }
     }
   }
@@ -630,17 +635,24 @@
     if (!dm) return;
     const colors = getActiveChartColors();
     const isDark = state.theme === 'dark';
+    const isAnnualOnly = dm.mode === 'annual_deposit';
     const th = dm.thresholdPct;
     const status = dm.status;
 
     const banner = el('driftSignalBanner');
     const canvas = el('driftChart');
     if (!banner || !canvas) return;
-    if (el('driftHeaderTag')) el('driftHeaderTag').textContent = `±${th}%p 밴드 · 연 1회`;
-    if (el('driftSubtitle')) el('driftSubtitle').textContent = `목표 비중(${tracker.targetSummary}) 대비 종목별 괴리율(%p) 추이`;
+    if (el('driftHeaderTag')) {
+      el('driftHeaderTag').textContent = isAnnualOnly ? '연 1회 · 신규 납입 시' : `±${th}%p 밴드 · 연 1회`;
+    }
+    if (el('driftSubtitle')) {
+      el('driftSubtitle').textContent = `목표 비중(${tracker.targetSummary}) 대비 종목별 괴리율(%p) 추이`;
+    }
     banner.className = `signal-banner signal-${status.level}`;
     if (el('driftSignalBadge')) el('driftSignalBadge').textContent = status.badge;
-    if (el('driftAnnualText')) el('driftAnnualText').textContent = `정기: 매년 ${dm.annualRebalanceMonth}월`;
+    if (el('driftAnnualText')) {
+      el('driftAnnualText').textContent = isAnnualOnly ? '기준: 매년 신규 납입 시' : `정기: 매년 ${dm.annualRebalanceMonth}월`;
+    }
     if (el('driftSignalSummary')) el('driftSignalSummary').textContent = status.summary;
 
     if (el('driftStatsGrid')) {
@@ -660,22 +672,30 @@
         .join('');
     }
 
-    const leadItem = dm.items[0];
-    const leadLow = Math.round(leadItem.targetWeightPct - th);
-    const leadHigh = Math.round(leadItem.targetWeightPct + th);
-    const annualBullet =
-      dm.annualRuleText ||
-      `점선을 넘지 않더라도 <strong>매년 ${dm.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>${tracker.targetSummary}</strong>) 복원`;
-    const methodBullet =
-      dm.methodRuleText ||
-      `<strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤`;
-
     if (el('driftRulesList')) {
-      el('driftRulesList').innerHTML = `
-        <li><strong>수시 리밸런싱 (점선 기준):</strong> 3종목 중 하나라도 <strong>+${th}%p / -${th}%p 점선</strong>에 닿으면 실행 (예: ${leadItem.shortName} <strong>${leadLow}% 이하</strong> 또는 <strong>${leadHigh}% 이상</strong>)</li>
-        <li><strong>정기 리밸런싱:</strong> ${annualBullet}</li>
-        <li><strong>실행 방법:</strong> ${methodBullet}</li>
-      `;
+      if (isAnnualOnly) {
+        el('driftRulesList').innerHTML = `
+          <li><strong>실행 시점:</strong> 매년 <strong>신규 납입하는 날 딱 연 1회</strong>만 리밸런싱 (중간에 분기·월 단위로 자주 매매하지 않음)</li>
+          <li><strong>실행 방법:</strong> 기존 종목을 매도하지 않고, <strong>새로 넣는 납입금으로 -괴리(목표보다 부족한) 종목부터 채워</strong> <strong>${tracker.targetSummary}</strong> 복원</li>
+          <li><strong>이유 (3년 중기 전략):</strong> 잦은 매매는 상승 추세를 깎아먹고 하락장에서 CD금리 방패를 너무 빨리 소진할 수 있기 때문</li>
+        `;
+      } else {
+        const leadItem = dm.items[0];
+        const leadLow = Math.round(leadItem.targetWeightPct - th);
+        const leadHigh = Math.round(leadItem.targetWeightPct + th);
+        const annualBullet =
+          dm.annualRuleText ||
+          `점선을 넘지 않더라도 <strong>매년 ${dm.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>${tracker.targetSummary}</strong>) 복원`;
+        const methodBullet =
+          dm.methodRuleText ||
+          `<strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤`;
+
+        el('driftRulesList').innerHTML = `
+          <li><strong>수시 리밸런싱 (점선 기준):</strong> 3종목 중 하나라도 <strong>+${th}%p / -${th}%p 점선</strong>에 닿으면 실행 (예: ${leadItem.shortName} <strong>${leadLow}% 이하</strong> 또는 <strong>${leadHigh}% 이상</strong>)</li>
+          <li><strong>정기 리밸런싱:</strong> ${annualBullet}</li>
+          <li><strong>실행 방법:</strong> ${methodBullet}</li>
+        `;
+      }
     }
 
     if (state.driftChart) {
@@ -701,34 +721,37 @@
       metaWeights: rows.map((r) => r.weights?.[item.code] ?? item.targetWeightPct),
     }));
 
-    const datasets = [
-      ...itemDatasets,
-      {
-        label: `리밸런싱 상한 (+${th}%p)`,
-        data: labels.map(() => th),
-        borderColor: 'rgba(240, 68, 82, 0.72)',
-        borderWidth: 1.5,
-        borderDash: [5, 4],
-        fill: false,
-        pointRadius: 0,
-        pointHoverRadius: 0,
-        isThreshold: true,
-      },
-      {
-        label: `리밸런싱 하한 (-${th}%p)`,
-        data: labels.map(() => -th),
-        borderColor: 'rgba(240, 68, 82, 0.72)',
-        borderWidth: 1.5,
-        borderDash: [5, 4],
-        fill: false,
-        pointRadius: 0,
-        pointHoverRadius: 0,
-        isThreshold: true,
-      },
-    ];
+    const datasets = isAnnualOnly
+      ? itemDatasets
+      : [
+          ...itemDatasets,
+          {
+            label: `리밸런싱 상한 (+${th}%p)`,
+            data: labels.map(() => th),
+            borderColor: 'rgba(240, 68, 82, 0.72)',
+            borderWidth: 1.5,
+            borderDash: [5, 4],
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            isThreshold: true,
+          },
+          {
+            label: `리밸런싱 하한 (-${th}%p)`,
+            data: labels.map(() => -th),
+            borderColor: 'rgba(240, 68, 82, 0.72)',
+            borderWidth: 1.5,
+            borderDash: [5, 4],
+            fill: false,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            isThreshold: true,
+          },
+        ];
 
     const allDrifts = itemDatasets.flatMap((d) => d.data);
-    const absMax = Math.max(th + 1, ...allDrifts.map((v) => Math.abs(v)));
+    const baseLimit = isAnnualOnly ? 5 : th + 1;
+    const absMax = Math.max(baseLimit, ...allDrifts.map((v) => Math.abs(v)));
     const yLimit = Math.ceil(absMax);
     const driftEvents = rows.map((r) => (r.eventType && r.eventType !== 'start' ? r : null));
 
