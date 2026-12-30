@@ -1,51 +1,36 @@
-# 연금저축 포트폴리오 트래커
+# 절세계좌 포트폴리오 트래커
 
-실제 보유 금액·수량·계좌 정보를 **절대 공개하지 않고**, **12.24 오전(시가) 매수 기준 = 가상 1,000만 원 출발**로 비례 환산하여 **70:20:10 연금저축 거치식 포트폴리오**와 **종목별 비중 괴리 리밸런싱 상태(`±5%p` · 연 1회)**를 실시간으로 추적하는 GitHub Pages 대시보드입니다.
+실제 보유 금액·수량·계좌 정보를 **절대 공개하지 않고**, **총액 1,000만 원 기준으로 비례 환산**하여 **연금저축 (70:20:10)**과 **중개형 ISA (60:20:20)** 포트폴리오를 실시간으로 추적하는 GitHub Pages 대시보드입니다.
 
-- **배포 주소:** `https://maro-stock.github.io/Pension-tracker/`
+- **연금저축 바로가기:** `https://maro-stock.github.io/Pension-tracker/#pension`
+- **중개형 ISA 바로가기:** `https://maro-stock.github.io/Pension-tracker/#isa`
+
+---
+
+## 계좌별 구성
+
+| 구분 | 목표 비중 | 기준일 (오전 시가) | 비교군 | 리밸런싱 기준 |
+| :--- | :---: | :---: | :--- | :--- |
+| **연금저축** | `나스닥 70 : 배당다우 20 : 금 10` | `2026-12-24` | `ACE 미국나스닥100` 100%, `KODEX CD금리액티브` | 비중 괴리 `±5%p` · 연 1회(12월) |
+| **중개형 ISA** | `나스닥 60 : 금 20 : CD금리 20` | `2026-12-30` | `ACE 미국나스닥100` 100%, `RISE CD금리액티브` | 매년 신규 납입 시 연 1회 (부족 비중 우선 매수) · `±5%p` 밴드 |
 
 ---
 
 ## 주요 기능
 
-- **단일 계좌 집중 뷰 (거치식 · 70:20:10):** 비교군과의 순수 수익률 비교를 직관적으로 제공
-- **12.24 오전(시가) 기준 출발:** `2026-12-24` 시가를 `10,000,000원 (0.00%)` 출발선으로 삼아 당일(시가→종가) 변동까지 반영
-- **비교군 2종**
-  - `ACE 미국나스닥100` (367380) 100% 투자
-  - `KODEX CD금리액티브` (459580) 안전자산 투자
-- **비중 괴리 리밸런싱 모니터 (`±5%p` 점선 그래프)**
-  - `나스닥100 (70%)`, `미국배당다우 (20%)`, `KRX금현물 (10%)`의 목표 비중 대비 괴리율(`%p`) 추이를 실시간 시각화
-  - **`+5%p / -5%p` 점선** 돌파 시 수시 리밸런싱 알림, 기본 **매년 12월 연 1회** 정기 리밸런싱 기준 표시
-- **자동 시세 갱신 주기 (GitHub Actions)**
+- **상단 탭 전환 & 직통 링크:** `#pension` / `#isa` (또는 `?tab=isa`) 주소로 블로그 글에서 원하는 계좌 탭을 바로 열 수 있음
+- **비중 괴리 리밸런싱 모니터 (`±5%p` 점선 그래프):** 종목별 목표 비중 대비 괴리율(`%p`) 추이 실시간 시각화
+- **차트 이벤트 표시 & 휠 확대/축소:** 투자 시작/추가 납입일 세로 점선·말풍선 배지, 마우스 휠 확대/축소, 드래그 이동, 더블클릭/`확대 초기화`
+- **자동 시세 갱신 주기 (GitHub Actions):**
   - **평일 장중 (월~금, 09:05 ~ 15:35 KST):** **30분마다** 자동 갱신
   - **평일 장 마감 (월~금, 16:05 KST):** 마감 종가 확정 1회 추가 갱신
 
 ---
 
-## 리밸런싱 기준 수정 방법
-
-`data/config.json`의 `rebalanceRule` 값만 수정하면 화면과 점선 기준선에 즉시 반영됩니다.
-
-```json
-"rebalanceRule": {
-  "strategy": "weight_band",
-  "strategyLabel": "비중 괴리 ±5%p · 연 1회 정기",
-  "weightDriftAlertPct": 5.0,
-  "annualRebalanceMonth": 12
-}
-```
-
-- `weightDriftAlertPct`: 수시 리밸런싱 비중 괴리 기준 (`%p`, 기본 `5.0`)
-- `annualRebalanceMonth`: 연 1회 정기 리밸런싱 월 (기본 `12`)
-
----
-
 ## 프라이버시 보호 원칙
 
-이 저장소는 Public 저장소이므로 **코드와 데이터에 개인정보가 전혀 들어가지 않도록 설계**했습니다.
-
-- 계좌번호·증권사명 미포함
-- 실제 투자 금액 및 실제 보유 주수 미포함 (`12.24` 평가액 = `10,000,000`원으로 비례 축소)
+- 계좌번호·성함·증권사명 미포함
+- 실제 투자 금액 및 실제 보유 주수 미포함 (기준일 평가액 = `10,000,000`원으로 비례 환산)
 - 비밀 배율 파일은 저장소 바깥(`%USERPROFILE%\.pension-tracker-secrets.json`)에만 보관
 
 ---
@@ -55,7 +40,7 @@
 ```powershell
 cd D:\Gemini\03_1_Stock_pension
 git add .
-git commit -m "feat: replace 200MA card with per-asset weight drift chart"
+git commit -m "feat: add ISA (60:20:20) tracker tab and update 10M scaling wording"
 git push
 ```
 
@@ -63,18 +48,19 @@ git push
 
 ---
 
-## 추후 ISA 만기 이체 · 리밸런싱 기록 (`scripts/tune_local.mjs`)
+## 추후 추가 납입 · 리밸런싱 기록 (`scripts/tune_local.mjs`)
 
 ```powershell
-# 1. 최초 1회 비밀 배율 설정 (저장소 외부에만 저장됨)
-node scripts/tune_local.mjs init
+# 1. 비밀 배율 설정 (저장소 외부에만 저장됨)
+node scripts/tune_local.mjs init --tracker pension
+node scripts/tune_local.mjs init --tracker isa
 
-# 2. ISA 만기 추가 이체 반영 (실제 금액 자동 환산)
-node scripts/tune_local.mjs isa-transfer --date 2028-03-15 --amount <실제금액> --note "ISA 만기 이체"
+# 2. 추가 납입 반영 (실제 금액 자동 환산)
+node scripts/tune_local.mjs deposit --tracker isa --date 2027-12-28 --amount <실제금액> --note "연말 추가 납입"
 
 # 3. 리밸런싱 실행일 기록
-node scripts/tune_local.mjs rebalance --date 2027-12-24 --note "연 1회 정기 리밸런싱"
+node scripts/tune_local.mjs rebalance --tracker pension --date 2027-12-24 --note "연 1회 정기 리밸런싱"
 
 # 4. 보유 수량/단가 재동기화
-node scripts/tune_local.mjs sync
+node scripts/tune_local.mjs sync --tracker isa
 ```

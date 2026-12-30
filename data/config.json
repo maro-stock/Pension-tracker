@@ -1,97 +1,186 @@
 {
   "meta": {
-    "title": "연금저축 포트폴리오 트래커",
+    "title": "절세계좌 포트폴리오 트래커",
     "baseVirtualPrincipal": 10000000,
-    "repo": "maro-stock/Pension-tracker",
-    "anchorDate": "2026-12-24",
-    "anchorMonthDay": "12-24",
-    "startEventLabel": "연금저축 투자 시작"
+    "repo": "maro-stock/Pension-tracker"
   },
   "etfs": {
     "367380": {
       "name": "ACE 미국나스닥100",
       "shortName": "나스닥100",
-      "targetWeight": 0.7,
       "seedPrice": 28335,
       "color": "#3b82f6"
     },
     "458730": {
       "name": "TIGER 미국배당다우존스",
       "shortName": "미국배당다우",
-      "targetWeight": 0.2,
       "seedPrice": 14710,
       "color": "#10b981"
     },
     "411060": {
       "name": "ACE KRX금현물",
       "shortName": "KRX금현물",
-      "targetWeight": 0.1,
       "seedPrice": 21920,
       "color": "#f59e0b"
-    }
-  },
-  "benchmarks": {
-    "nasdaq100": {
-      "code": "367380",
-      "name": "ACE 미국나스닥100 (100%)",
-      "shortName": "나스닥100 100%",
-      "seedPrice": 28335,
-      "color": "#a855f7"
     },
-    "cdRate": {
-      "code": "459580",
-      "name": "KODEX CD금리액티브 (안전자산)",
+    "459580": {
+      "name": "KODEX CD금리액티브(합성)",
       "shortName": "CD금리 안전자산",
       "seedPrice": 1058000,
       "color": "#64748b"
+    },
+    "477080": {
+      "name": "RISE CD금리액티브(합성)",
+      "shortName": "RISE CD금리",
+      "seedPrice": 108525,
+      "color": "#14b8a6"
     }
   },
-  "rebalanceRule": {
-    "strategy": "weight_band",
-    "strategyLabel": "비중 괴리 ±5%p · 연 1회 정기",
-    "weightDriftAlertPct": 5.0,
-    "annualRebalanceMonth": 12
-  },
-  "portfolio": {
-    "label": "연금저축 포트폴리오 (70:20:10)",
-    "subtitle": "연금저축 70:20:10 거치식 · 실제 금액 비공개 환산",
-    "initialVirtualPrincipal": 10000000,
-    "initialWeights": {
-      "367380": 0.6791087,
-      "458730": 0.2062398,
-      "411060": 0.1146515
-    },
-    "holdings": {
-      "367380": {
-        "virtualShares": 239.671342,
-        "avgCost": 28335
+  "trackers": {
+    "pension": {
+      "id": "pension",
+      "tabLabel": "연금저축 (70:20:10)",
+      "title": "연금저축 포트폴리오 트래커",
+      "badgeText": "12.24 오전(시가) 매수 기준 · 총액 1,000만 원 환산",
+      "kpiLabel": "내 연금저축 (70:20:10)",
+      "kpiTag": "거치식",
+      "cardTag": "거치식 · 70:20:10",
+      "cardSubtitle": "연금저축 70:20:10 · 총액 1,000만 원 기준 비례 환산",
+      "targetSummary": "70:20:10",
+      "anchorDate": "2026-12-24",
+      "anchorMonthDay": "12-24",
+      "startEventLabel": "연금저축 투자 시작",
+      "portfolioCodes": ["367380", "458730", "411060"],
+      "targetWeights": {
+        "367380": 0.7,
+        "458730": 0.2,
+        "411060": 0.1
       },
-      "458730": {
-        "virtualShares": 140.20378,
-        "avgCost": 14710
+      "benchmarks": {
+        "nasdaq100": {
+          "code": "367380",
+          "name": "ACE 미국나스닥100 (100%)",
+          "shortName": "나스닥100 100%",
+          "color": "#a855f7"
+        },
+        "cdRate": {
+          "code": "459580",
+          "name": "KODEX CD금리액티브 (안전자산)",
+          "shortName": "CD금리 안전자산",
+          "color": "#64748b"
+        }
       },
-      "411060": {
-        "virtualShares": 52.304513,
-        "avgCost": 21920
-      }
+      "tickerCodes": ["367380", "458730", "411060", "459580"],
+      "rebalanceRule": {
+        "strategy": "weight_band",
+        "strategyLabel": "비중 괴리 ±5%p · 연 1회 정기",
+        "weightDriftAlertPct": 5.0,
+        "annualRebalanceMonth": 12,
+        "annualRuleText": "점선을 넘지 않더라도 <strong>매년 12월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원",
+        "methodRuleText": "<strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤"
+      },
+      "initialVirtualPrincipal": 10000000,
+      "initialWeights": {
+        "367380": 0.6791087,
+        "458730": 0.2062398,
+        "411060": 0.1146515
+      },
+      "holdings": {
+        "367380": {
+          "virtualShares": 239.671342,
+          "avgCost": 28335
+        },
+        "458730": {
+          "virtualShares": 140.20378,
+          "avgCost": 14710
+        },
+        "411060": {
+          "virtualShares": 52.304513,
+          "avgCost": 21920
+        }
+      },
+      "transactions": [
+        {
+          "date": "2026-12-28",
+          "type": "deposit",
+          "virtualAmount": 691870,
+          "priceBasis": "open",
+          "executionPrices": {
+            "367380": 28329,
+            "458730": 14785
+          },
+          "allocation": {
+            "367380": 0.9028063,
+            "458730": 0.0971937,
+            "411060": 0
+          },
+          "note": "26년 연금저축 납입한도 채움"
+        }
+      ]
     },
-    "transactions": [
-      {
-        "date": "2026-12-28",
-        "type": "deposit",
-        "virtualAmount": 691870,
-        "priceBasis": "open",
-        "executionPrices": {
-          "367380": 28329,
-          "458730": 14785
+    "isa": {
+      "id": "isa",
+      "tabLabel": "중개형 ISA (60:20:20)",
+      "title": "ISA 포트폴리오 트래커",
+      "badgeText": "12.30 오전(시가) 매수 기준 · 총액 1,000만 원 환산",
+      "kpiLabel": "내 중개형 ISA (60:20:20)",
+      "kpiTag": "3년 만기",
+      "cardTag": "3년 만기 · 60:20:20",
+      "cardSubtitle": "중개형 ISA 60:20:20 · 총액 1,000만 원 기준 비례 환산",
+      "targetSummary": "60:20:20",
+      "anchorDate": "2026-12-30",
+      "anchorMonthDay": "12-30",
+      "startEventLabel": "ISA 투자 시작",
+      "portfolioCodes": ["367380", "411060", "477080"],
+      "targetWeights": {
+        "367380": 0.6,
+        "411060": 0.2,
+        "477080": 0.2
+      },
+      "benchmarks": {
+        "nasdaq100": {
+          "code": "367380",
+          "name": "ACE 미국나스닥100 (100%)",
+          "shortName": "나스닥100 100%",
+          "color": "#a855f7"
         },
-        "allocation": {
-          "367380": 0.9028063,
-          "458730": 0.0971937,
-          "411060": 0
+        "cdRate": {
+          "code": "477080",
+          "name": "RISE CD금리액티브 (안전자산)",
+          "shortName": "RISE CD금리",
+          "color": "#64748b"
+        }
+      },
+      "tickerCodes": ["367380", "411060", "477080"],
+      "rebalanceRule": {
+        "strategy": "weight_band",
+        "strategyLabel": "연 1회 신규 납입 · ±5%p 밴드",
+        "weightDriftAlertPct": 5.0,
+        "annualRebalanceMonth": 12,
+        "annualRuleText": "매년 <strong>신규 납입 시 연 1회</strong> 목표 비중(<strong>60:20:20</strong>) 복원 (부족한 비중 우선 매수)",
+        "methodRuleText": "기존 종목 매도 없이 <strong>신규 납입금으로 -괴리 종목을 우선 채워</strong> 0%p 기준선으로 복원"
+      },
+      "initialVirtualPrincipal": 10000000,
+      "initialWeights": {
+        "367380": 0.6007974,
+        "411060": 0.2106096,
+        "477080": 0.188593
+      },
+      "holdings": {
+        "367380": {
+          "virtualShares": 212.071106,
+          "avgCost": 28330
         },
-        "note": "26년 연금저축 납입한도 채움"
-      }
-    ]
+        "411060": {
+          "virtualShares": 98.576924,
+          "avgCost": 21365
+        },
+        "477080": {
+          "virtualShares": 17.377835,
+          "avgCost": 108525
+        }
+      },
+      "transactions": []
+    }
   }
 }

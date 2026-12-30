@@ -4,11 +4,26 @@
   const BASE_PRINCIPAL = 10000000;
   const state = {
     data: null,
+    activeTracker: resolveInitialTracker(),
     theme: localStorage.getItem('pt-theme') || 'dark',
     perfChart: null,
     doughnutChart: null,
     driftChart: null,
   };
+
+  function resolveInitialTracker() {
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    if (hash === 'isa' || hash === 'pension') return hash;
+    const params = new URLSearchParams(window.location.search);
+    const tab = (params.get('tab') || '').toLowerCase();
+    if (tab === 'isa' || tab === 'pension') return tab;
+    return 'pension';
+  }
+
+  function getTracker() {
+    if (!state.data?.trackers) return null;
+    return state.data.trackers[state.activeTracker] || state.data.trackers.pension || null;
+  }
 
   function el(id) {
     return document.getElementById(id);
@@ -20,6 +35,14 @@
     localStorage.setItem('pt-theme', theme);
     const icon = el('themeIcon');
     if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+
+  function syncTabButtons() {
+    document.querySelectorAll('[data-tracker]').forEach((btn) => {
+      const active = btn.dataset.tracker === state.activeTracker;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
   }
 
   function colorClass(val) {
@@ -76,7 +99,6 @@
       portfolio: '#3b82f6',
       nasdaq: '#a855f7',
       cd: isDark ? '#94a3b8' : '#64748b',
-      maLine: '#f59e0b',
     };
   }
 
@@ -134,7 +156,6 @@
               ? (isDark ? '#d1fae5' : '#065f46')
               : (isDark ? '#fef3c7' : '#92400e');
 
-          // Subtle vertical guide line inside chart area
           ctx.save();
           ctx.beginPath();
           ctx.setLineDash([3, 3]);
@@ -145,7 +166,6 @@
           ctx.stroke();
           ctx.restore();
 
-          // Highlight ring on primary series point
           ctx.save();
           ctx.beginPath();
           ctx.arc(x, y, compact ? 5.5 : 6.5, 0, Math.PI * 2);
@@ -156,7 +176,6 @@
           ctx.stroke();
           ctx.restore();
 
-          // Rounded pill callout label clamped inside chartArea
           const textWidth = ctx.measureText(ev.eventLabel).width;
           const boxW = textWidth + padX * 2;
           let boxX = x - boxW / 2;
@@ -167,7 +186,6 @@
             boxY = chartArea.bottom - boxH - 4;
           }
 
-          // Avoid horizontal/vertical collision with previously placed pills
           for (const prev of placedBoxes) {
             const overlapX = boxX < prev.x + prev.w + 6 && boxX + boxW + 6 > prev.x;
             const overlapY = boxY < prev.y + prev.h + 4 && boxY + boxH + 4 > prev.y;
@@ -183,7 +201,6 @@
           }
           placedBoxes.push({ x: boxX, y: boxY, w: boxW, h: boxH });
 
-          // Short leader line from pill to point
           const pillAnchorX = Math.max(boxX + 6, Math.min(boxX + boxW - 6, x));
           const pillAnchorY = boxY + boxH <= y ? boxY + boxH : boxY;
           ctx.save();
@@ -195,7 +212,6 @@
           ctx.stroke();
           ctx.restore();
 
-          // Draw rounded rectangle pill
           const r = boxH / 2;
           ctx.save();
           ctx.beginPath();
@@ -223,23 +239,34 @@
     };
   }
 
-  function renderHeader(data) {
+  function renderHeader(data, tracker) {
+    document.title = tracker.title;
+    if (el('pageTitle')) el('pageTitle').textContent = tracker.title;
+    if (el('privacyBadgeText')) el('privacyBadgeText').textContent = tracker.badgeText;
+
     const badge = el('statusBadge');
     const isLive = data.meta.dataMode === 'live';
-    badge.textContent = isLive ? '실시간 자동갱신' : '초기 시드 미리보기';
-    badge.classList.toggle('live', isLive);
-    el('updatedAtText').textContent = `갱신: ${data.meta.updatedAtKst}`;
-    el('latestDateText').textContent = `추적 시작: ${data.meta.anchorDate} · 시세 기준일: ${data.meta.latestTradingDate}`;
-    el('liveCountBadge').textContent = `${data.meta.livePointCount}거래일`;
+    if (badge) {
+      badge.textContent = isLive ? '실시간 자동갱신' : '초기 시드 미리보기';
+      badge.classList.toggle('live', isLive);
+    }
+    if (el('updatedAtText')) el('updatedAtText').textContent = `갱신: ${data.meta.updatedAtKst}`;
+    if (el('latestDateText')) {
+      el('latestDateText').textContent = `추적 시작: ${tracker.anchorDate} · 시세 기준일: ${data.meta.latestTradingDate}`;
+    }
+    if (el('liveCountBadge')) el('liveCountBadge').textContent = `${tracker.livePointCount}거래일`;
+    syncTabButtons();
   }
 
-  function renderKpis(data) {
-    const port = data.portfolio;
-    const m = data.liveMetrics;
-    const isFirstDay = data.meta.livePointCount === 1;
+  function renderKpis(tracker) {
+    const port = tracker.portfolio;
+    const m = tracker.liveMetrics;
+    const bench = tracker.benchmarks;
+    const isFirstDay = tracker.livePointCount === 1;
     const dailyLabelPrefix = isFirstDay ? '당일(시가→종가)' : '전일대비';
 
-    // Portfolio
+    if (el('kpiPortLabel')) el('kpiPortLabel').textContent = tracker.kpiLabel;
+    if (el('kpiPortTag')) el('kpiPortTag').textContent = tracker.kpiTag;
     if (el('kpiPortValue')) el('kpiPortValue').textContent = fmtKrw(port.virtualValue);
     setSignedText(el('kpiPortReturn'), fmtPct(port.simpleReturnPct), port.simpleReturnPct);
     const dailyEl = el('kpiPortDaily');
@@ -253,24 +280,29 @@
           ? fmtKrw(port.virtualPrincipal)
           : fmtKrwMan(port.virtualPrincipal);
       el('kpiPortFoot').textContent =
-        `가상 원금 ${principalText} · 손익 ${signPrefix(port.virtualProfit)}${fmtKrw(port.virtualProfit)}`;
+        `환산 원금 ${principalText} · 손익 ${signPrefix(port.virtualProfit)}${fmtKrw(port.virtualProfit)}`;
     }
 
-    // Benchmark 1: Nasdaq 100
     const nas = m.nasdaq100;
     if (el('kpiNasdaqValue')) el('kpiNasdaqValue').textContent = fmtKrw(nas.finalValue);
     setSignedText(el('kpiNasdaqReturn'), fmtPct(nas.totalReturnPct), nas.totalReturnPct);
-    if (el('kpiNasdaqDiff')) el('kpiNasdaqDiff').textContent = `내 포트폴리오 대비 ${fmtDiffPt(nas.totalReturnPct - m.portfolio.totalReturnPct)}`;
-    if (el('kpiNasdaqFoot')) el('kpiNasdaqFoot').textContent = `ACE 미국나스닥100 · ${data.meta.anchorDate} 이후 누적`;
+    if (el('kpiNasdaqDiff')) {
+      el('kpiNasdaqDiff').textContent = `내 포트폴리오 대비 ${fmtDiffPt(nas.totalReturnPct - m.portfolio.totalReturnPct)}`;
+    }
+    if (el('kpiNasdaqFoot')) {
+      el('kpiNasdaqFoot').textContent = `${bench.nasdaq100.name.replace(' (100%)', '')} · ${tracker.anchorDate} 이후 누적`;
+    }
 
-    // Benchmark 2: CD Rate
     const cd = m.cdRate;
     if (el('kpiCdValue')) el('kpiCdValue').textContent = fmtKrw(cd.finalValue);
     setSignedText(el('kpiCdReturn'), fmtPct(cd.totalReturnPct), cd.totalReturnPct);
-    if (el('kpiCdDiff')) el('kpiCdDiff').textContent = `포트폴리오 초과수익 ${fmtDiffPt(m.portfolio.totalReturnPct - cd.totalReturnPct)}`;
-    if (el('kpiCdFoot')) el('kpiCdFoot').textContent = `KODEX CD금리액티브 · ${data.meta.anchorDate} 이후 누적`;
+    if (el('kpiCdDiff')) {
+      el('kpiCdDiff').textContent = `포트폴리오 초과수익 ${fmtDiffPt(m.portfolio.totalReturnPct - cd.totalReturnPct)}`;
+    }
+    if (el('kpiCdFoot')) {
+      el('kpiCdFoot').textContent = `${bench.cdRate.name.replace(' (안전자산)', '')} · ${tracker.anchorDate} 이후 누적`;
+    }
 
-    // KPI 4: Portfolio Rebalancing Status
     const reb = port.rebalanceStatus;
     if (reb) {
       const tag = el('kpiRebTag');
@@ -281,33 +313,44 @@
       if (el('kpiRebStatus')) el('kpiRebStatus').textContent = reb.badge;
       setSignedText(el('kpiRebDrift'), `최대 비중 괴리 ${fmtDiffPt(reb.maxDriftPct, 1)}`, reb.maxDriftPct);
       if (el('kpiRebLimit')) el('kpiRebLimit').textContent = `기준 ±${reb.thresholdPct.toFixed(1)}%p`;
-      if (el('kpiRebFoot')) el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
+      if (el('kpiRebFoot')) {
+        el('kpiRebFoot').textContent = `정기: 매년 ${reb.annualRebalanceMonth}월 · 수시: 종목별 ±${reb.thresholdPct}%p 이탈 시`;
+      }
     }
   }
 
-  function renderMainChart(data) {
+  function renderMainChart(tracker) {
     const canvas = el('performanceChart');
     if (!canvas) return;
     const liveNotice = el('liveInfoNotice');
     const colors = getActiveChartColors();
-    const series = data.liveSeries || [];
-    const m = data.liveMetrics;
-    const anchor = data.meta.anchorDate;
+    const series = tracker.liveSeries || [];
+    const m = tracker.liveMetrics;
+    const bench = tracker.benchmarks;
+    const anchor = tracker.anchorDate;
+    const shortAnchor = `${Number(anchor.slice(5, 7))}.${Number(anchor.slice(8, 10))}`;
 
-    if (data.meta.livePointCount < 2) {
-      liveNotice.classList.remove('hidden');
-      liveNotice.innerHTML =
-        `<strong>${anchor}</strong> 오전 매수(시가, 가상 1,000만 원) 기준으로 <strong>${anchor}</strong> 당일 변동까지 반영되었습니다. ` +
-        `다음 거래일부터 평일 장중(09:05~15:35 KST) 30분 간격 및 장 마감(16:05 KST)마다 자동 누적됩니다.`;
-    } else {
-      liveNotice.classList.add('hidden');
+    if (el('chartSubtitle')) {
+      el('chartSubtitle').textContent =
+        `내 포트폴리오 (${tracker.targetSummary}) vs 나스닥100 100% vs ${bench.cdRate.shortName} · ${shortAnchor} 오전(시가) 총액 1,000만 원 환산`;
+    }
+
+    if (liveNotice) {
+      if (tracker.livePointCount < 2) {
+        liveNotice.classList.remove('hidden');
+        liveNotice.innerHTML =
+          `<strong>${anchor}</strong> 오전 매수(시가, 총액 1,000만 원 환산) 기준으로 <strong>${anchor}</strong> 당일 변동까지 반영되었습니다. ` +
+          `다음 거래일부터 평일 장중(09:05~15:35 KST) 30분 간격 및 장 마감(16:05 KST)마다 자동 누적됩니다.`;
+      } else {
+        liveNotice.classList.add('hidden');
+      }
     }
 
     const labels = series.map((r) => r.date);
     const showPoints = labels.length <= 15;
     const datasets = [
       {
-        label: '내 포트폴리오 (70:20:10)',
+        label: `내 포트폴리오 (${tracker.targetSummary})`,
         data: series.map((r) => r.value),
         borderColor: colors.portfolio,
         borderWidth: 2.7,
@@ -318,7 +361,7 @@
         metaReturns: series.map((r) => r.simpleReturnPct),
       },
       {
-        label: 'ACE 미국나스닥100 (100%)',
+        label: bench.nasdaq100.name,
         data: series.map((r) => r.nasdaqValue),
         borderColor: colors.nasdaq,
         borderWidth: 2.1,
@@ -330,7 +373,7 @@
         metaReturns: series.map((r) => r.nasdaqReturnPct),
       },
       {
-        label: 'KODEX CD금리액티브 (안전자산)',
+        label: bench.cdRate.name,
         data: series.map((r) => r.cdValue),
         borderColor: colors.cd,
         borderWidth: 2.0,
@@ -382,18 +425,9 @@
             },
           },
           zoom: {
-            limits: {
-              y: { minRange: 100000 },
-            },
-            pan: {
-              enabled: true,
-              mode: 'xy',
-            },
-            zoom: {
-              wheel: { enabled: true, speed: 0.1 },
-              pinch: { enabled: true },
-              mode: 'xy',
-            },
+            limits: { y: { minRange: 100000 } },
+            pan: { enabled: true, mode: 'xy' },
+            zoom: { wheel: { enabled: true, speed: 0.1 }, pinch: { enabled: true }, mode: 'xy' },
           },
           tooltip: {
             backgroundColor: colors.tooltipBg,
@@ -424,11 +458,7 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: {
-              color: colors.tick,
-              maxTicksLimit: 8,
-              font: { family: 'Pretendard', size: 11 },
-            },
+            ticks: { color: colors.tick, maxTicksLimit: 8, font: { family: 'Pretendard', size: 11 } },
           },
           y: {
             ...yAxisExtra,
@@ -447,143 +477,156 @@
     });
 
     const metricsRows = [
-      { name: '내 포트폴리오 (70:20:10)', color: colors.portfolio, m: m.portfolio },
-      { name: 'ACE 미국나스닥100 (100%)', color: colors.nasdaq, m: m.nasdaq100 },
-      { name: 'KODEX CD금리액티브 (안전자산)', color: colors.cd, m: m.cdRate },
+      { name: `내 포트폴리오 (${tracker.targetSummary})`, color: colors.portfolio, m: m.portfolio },
+      { name: bench.nasdaq100.name, color: colors.nasdaq, m: m.nasdaq100 },
+      { name: bench.cdRate.name, color: colors.cd, m: m.cdRate },
     ];
-    el('metricsTableBody').innerHTML = metricsRows
-      .map(({ name, color, m: row }) => `
-        <tr>
-          <td><span class="legend-dot" style="background:${color}"></span><strong>${name}</strong></td>
-          <td class="right">${fmtKrw(row.finalValue)}</td>
-          <td class="right flat">${fmtKrw(row.finalPrincipal)}</td>
-          <td class="right ${colorClass(row.totalReturnPct)}"><strong>${fmtPct(row.totalReturnPct)}</strong></td>
-          <td class="right ${row.mddPct != null ? 'neg' : 'flat'}">${row.mddPct != null ? `${row.mddPct.toFixed(2)}%` : '누적중'}</td>
-          <td class="right ${colorClass(row.alphaVsCdPct)}">${fmtDiffPt(row.alphaVsCdPct)}</td>
-        </tr>
-      `)
-      .join('');
+    if (el('metricsTableBody')) {
+      el('metricsTableBody').innerHTML = metricsRows
+        .map(({ name, color, m: row }) => `
+          <tr>
+            <td><span class="legend-dot" style="background:${color}"></span><strong>${name}</strong></td>
+            <td class="right">${fmtKrw(row.finalValue)}</td>
+            <td class="right flat">${fmtKrw(row.finalPrincipal)}</td>
+            <td class="right ${colorClass(row.totalReturnPct)}"><strong>${fmtPct(row.totalReturnPct)}</strong></td>
+            <td class="right ${row.mddPct != null ? 'neg' : 'flat'}">${row.mddPct != null ? `${row.mddPct.toFixed(2)}%` : '누적중'}</td>
+            <td class="right ${colorClass(row.alphaVsCdPct)}">${fmtDiffPt(row.alphaVsCdPct)}</td>
+          </tr>
+        `)
+        .join('');
+    }
   }
 
-  function renderPortfolioDetail(data) {
-    const port = data.portfolio;
-    el('portSummaryValue').textContent = fmtKrw(port.virtualValue);
+  function renderPortfolioDetail(tracker) {
+    const port = tracker.portfolio;
+    if (el('portCardTag')) el('portCardTag').textContent = tracker.cardTag;
+    if (el('portCardSubtitle')) el('portCardSubtitle').textContent = tracker.cardSubtitle;
+    if (el('doughnutTargetLabel')) el('doughnutTargetLabel').textContent = tracker.targetSummary;
+    if (el('portSummaryValue')) el('portSummaryValue').textContent = fmtKrw(port.virtualValue);
     setSignedText(el('portSummaryRet'), fmtPct(port.simpleReturnPct), port.simpleReturnPct);
 
     const canvas = el('doughnutPortfolio');
-    if (state.doughnutChart) {
-      state.doughnutChart.destroy();
-    }
-    const colors = getActiveChartColors();
-    state.doughnutChart = new Chart(canvas, {
-      type: 'doughnut',
-      data: {
-        labels: port.holdings.map((h) => h.shortName),
-        datasets: [
-          {
-            data: port.holdings.map((h) => h.weightPct),
-            backgroundColor: port.holdings.map((h) => h.color),
-            borderColor: state.theme === 'dark' ? '#151c2c' : '#ffffff',
-            borderWidth: 3,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '66%',
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: colors.tooltipBg,
-            titleColor: colors.tooltipText,
-            bodyColor: colors.tooltipText,
-            borderColor: colors.tooltipBorder,
-            borderWidth: 1,
-            callbacks: {
-              label(ctx) {
-                const h = port.holdings[ctx.dataIndex];
-                return ` ${h.shortName}: ${h.weightPct.toFixed(2)}% (목표 ${h.targetWeightPct.toFixed(0)}%)`;
+    if (canvas) {
+      if (state.doughnutChart) {
+        state.doughnutChart.destroy();
+      }
+      const colors = getActiveChartColors();
+      state.doughnutChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: port.holdings.map((h) => h.shortName),
+          datasets: [
+            {
+              data: port.holdings.map((h) => h.weightPct),
+              backgroundColor: port.holdings.map((h) => h.color),
+              borderColor: state.theme === 'dark' ? '#151c2c' : '#ffffff',
+              borderWidth: 3,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: colors.tooltipBg,
+              titleColor: colors.tooltipText,
+              bodyColor: colors.tooltipText,
+              borderColor: colors.tooltipBorder,
+              borderWidth: 1,
+              callbacks: {
+                label(ctx) {
+                  const h = port.holdings[ctx.dataIndex];
+                  return ` ${h.shortName}: ${h.weightPct.toFixed(2)}% (목표 ${h.targetWeightPct.toFixed(0)}%)`;
+                },
               },
             },
           },
         },
-      },
-    });
+      });
+    }
 
-    el('driftBarsPortfolio').innerHTML = port.holdings
-      .map((h) => {
-        const barWidth = Math.min(100, Math.max(2, h.weightPct));
-        const targetPos = Math.min(100, Math.max(0, h.targetWeightPct));
-        const rebBadge = h.needsRebalance ? '<span class="badge-pill badge-rebalance">비중 조정</span>' : '';
-        return `
-          <div class="drift-item">
-            <div class="drift-label-row">
-              <span class="drift-name">
-                <span class="legend-dot" style="background:${h.color}; margin-right:0"></span>
-                ${h.shortName}${rebBadge}
-              </span>
-              <span class="drift-numbers">
-                <strong>${h.weightPct.toFixed(1)}%</strong> / 목표 ${h.targetWeightPct.toFixed(0)}%
-                <span class="${colorClass(h.driftPct)}">(${fmtDiffPt(h.driftPct, 1)})</span>
-              </span>
+    if (el('driftBarsPortfolio')) {
+      el('driftBarsPortfolio').innerHTML = port.holdings
+        .map((h) => {
+          const barWidth = Math.min(100, Math.max(2, h.weightPct));
+          const targetPos = Math.min(100, Math.max(0, h.targetWeightPct));
+          const rebBadge = h.needsRebalance ? '<span class="badge-pill badge-rebalance">비중 조정</span>' : '';
+          return `
+            <div class="drift-item">
+              <div class="drift-label-row">
+                <span class="drift-name">
+                  <span class="legend-dot" style="background:${h.color}; margin-right:0"></span>
+                  ${h.shortName}${rebBadge}
+                </span>
+                <span class="drift-numbers">
+                  <strong>${h.weightPct.toFixed(1)}%</strong> / 목표 ${h.targetWeightPct.toFixed(0)}%
+                  <span class="${colorClass(h.driftPct)}">(${fmtDiffPt(h.driftPct, 1)})</span>
+                </span>
+              </div>
+              <div class="bar-track" title="눈금선이 목표 비중(${h.targetWeightPct}%)입니다">
+                <div class="bar-fill" style="width:${barWidth}%; background:${h.color}"></div>
+                <div class="bar-target-mark" style="left:${targetPos}%"></div>
+              </div>
             </div>
-            <div class="bar-track" title="눈금선이 목표 비중(${h.targetWeightPct}%)입니다">
-              <div class="bar-fill" style="width:${barWidth}%; background:${h.color}"></div>
-              <div class="bar-target-mark" style="left:${targetPos}%"></div>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+          `;
+        })
+        .join('');
+    }
 
-    el('holdingsPortfolio').innerHTML = port.holdings
-      .map((h) => `
-        <tr>
-          <td>
-            <span class="etf-cell-name">${h.name}</span>
-            <span class="etf-cell-code">${h.code} · 전일 ${fmtPct(h.dailyChangePct)}</span>
-          </td>
-          <td class="right">${h.price.toLocaleString('ko-KR')}원</td>
-          <td class="right">
-            <strong>${h.weightPct.toFixed(1)}%</strong>
-            <span class="etf-cell-code">(${h.targetWeightPct.toFixed(0)}%)</span>
-          </td>
-          <td class="right">${fmtKrw(h.virtualValue)}</td>
-          <td class="right ${colorClass(h.returnPct)}"><strong>${fmtPct(h.returnPct)}</strong></td>
-        </tr>
-      `)
-      .join('');
+    if (el('holdingsPortfolio')) {
+      el('holdingsPortfolio').innerHTML = port.holdings
+        .map((h) => `
+          <tr>
+            <td>
+              <span class="etf-cell-name">${h.name}</span>
+              <span class="etf-cell-code">${h.code} · 전일 ${fmtPct(h.dailyChangePct)}</span>
+            </td>
+            <td class="right">${h.price.toLocaleString('ko-KR')}원</td>
+            <td class="right">
+              <strong>${h.weightPct.toFixed(1)}%</strong>
+              <span class="etf-cell-code">(${h.targetWeightPct.toFixed(0)}%)</span>
+            </td>
+            <td class="right">${fmtKrw(h.virtualValue)}</td>
+            <td class="right ${colorClass(h.returnPct)}"><strong>${fmtPct(h.returnPct)}</strong></td>
+          </tr>
+        `)
+        .join('');
+    }
 
     const eventBox = el('eventsPortfolio');
-    if (port.appliedEvents && port.appliedEvents.length > 0) {
-      eventBox.classList.remove('hidden');
-      eventBox.innerHTML = `
-        <h4>최근 반영 이벤트 (가상 환산)</h4>
-        <div class="event-list">
-          ${port.appliedEvents
-            .map((ev) => {
-              const amtStr =
-                ev.virtualAmount > 0
-                  ? `+${ev.virtualAmount.toLocaleString('ko-KR')}원`
-                  : '비중 재조정';
-              return `
-                <div class="event-item">
-                  <span>${ev.date} · ${ev.note}</span>
-                  <strong>${amtStr}</strong>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
-    } else {
-      eventBox.classList.add('hidden');
+    if (eventBox) {
+      if (port.appliedEvents && port.appliedEvents.length > 0) {
+        eventBox.classList.remove('hidden');
+        eventBox.innerHTML = `
+          <h4>최근 반영 이벤트 (1,000만 원 환산)</h4>
+          <div class="event-list">
+            ${port.appliedEvents
+              .map((ev) => {
+                const amtStr =
+                  ev.virtualAmount > 0
+                    ? `+${ev.virtualAmount.toLocaleString('ko-KR')}원`
+                    : '비중 재조정';
+                return `
+                  <div class="event-item">
+                    <span>${ev.date} · ${ev.note}</span>
+                    <strong>${amtStr}</strong>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      } else {
+        eventBox.classList.add('hidden');
+      }
     }
   }
 
-  function renderDriftMonitor(data) {
-    const dm = data.driftMonitor;
+  function renderDriftMonitor(tracker) {
+    const dm = tracker.driftMonitor;
     if (!dm) return;
     const colors = getActiveChartColors();
     const isDark = state.theme === 'dark';
@@ -594,31 +637,46 @@
     const canvas = el('driftChart');
     if (!banner || !canvas) return;
     if (el('driftHeaderTag')) el('driftHeaderTag').textContent = `±${th}%p 밴드 · 연 1회`;
+    if (el('driftSubtitle')) el('driftSubtitle').textContent = `목표 비중(${tracker.targetSummary}) 대비 종목별 괴리율(%p) 추이`;
     banner.className = `signal-banner signal-${status.level}`;
     if (el('driftSignalBadge')) el('driftSignalBadge').textContent = status.badge;
     if (el('driftAnnualText')) el('driftAnnualText').textContent = `정기: 매년 ${dm.annualRebalanceMonth}월`;
     if (el('driftSignalSummary')) el('driftSignalSummary').textContent = status.summary;
 
-    if (el('driftStatsGrid')) el('driftStatsGrid').innerHTML = dm.items
-      .map(
-        (item) => `
-          <div class="ma-stat-box">
-            <span class="ma-stat-label">
-              <span class="legend-dot" style="background:${item.color}; margin-right:5px; width:7px; height:7px;"></span>
-              ${item.shortName} (목표 ${item.targetWeightPct.toFixed(0)}%)
-            </span>
-            <strong class="ma-stat-val ${colorClass(item.driftPct)}">${fmtDiffPt(item.driftPct, 1)}</strong>
-            <span class="ma-stat-sub">현재 ${item.weightPct.toFixed(1)}%</span>
-          </div>
-        `
-      )
-      .join('');
+    if (el('driftStatsGrid')) {
+      el('driftStatsGrid').innerHTML = dm.items
+        .map(
+          (item) => `
+            <div class="ma-stat-box">
+              <span class="ma-stat-label">
+                <span class="legend-dot" style="background:${item.color}; margin-right:5px; width:7px; height:7px;"></span>
+                ${item.shortName} (목표 ${item.targetWeightPct.toFixed(0)}%)
+              </span>
+              <strong class="ma-stat-val ${colorClass(item.driftPct)}">${fmtDiffPt(item.driftPct, 1)}</strong>
+              <span class="ma-stat-sub">현재 ${item.weightPct.toFixed(1)}%</span>
+            </div>
+          `
+        )
+        .join('');
+    }
 
-    if (el('driftRulesList')) el('driftRulesList').innerHTML = `
-      <li><strong>수시 리밸런싱 (점선 기준):</strong> 3종목 중 하나라도 <strong>+${th}%p / -${th}%p 점선</strong>에 닿으면 실행 (예: 나스닥100 <strong>${70 - th}% 이하</strong> 또는 <strong>${70 + th}% 이상</strong>)</li>
-      <li><strong>정기 리밸런싱:</strong> 점선을 넘지 않더라도 <strong>매년 ${dm.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>70:20:10</strong>) 복원</li>
-      <li><strong>실행 방법:</strong> <strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤</li>
-    `;
+    const leadItem = dm.items[0];
+    const leadLow = Math.round(leadItem.targetWeightPct - th);
+    const leadHigh = Math.round(leadItem.targetWeightPct + th);
+    const annualBullet =
+      dm.annualRuleText ||
+      `점선을 넘지 않더라도 <strong>매년 ${dm.annualRebalanceMonth}월 연 1회</strong> 목표 비중(<strong>${tracker.targetSummary}</strong>) 복원`;
+    const methodBullet =
+      dm.methodRuleText ||
+      `<strong>+괴리 종목</strong>을 일부 매도하고 <strong>-괴리 종목</strong>을 매수해 <strong>0%p 기준선</strong>으로 맞춤`;
+
+    if (el('driftRulesList')) {
+      el('driftRulesList').innerHTML = `
+        <li><strong>수시 리밸런싱 (점선 기준):</strong> 3종목 중 하나라도 <strong>+${th}%p / -${th}%p 점선</strong>에 닿으면 실행 (예: ${leadItem.shortName} <strong>${leadLow}% 이하</strong> 또는 <strong>${leadHigh}% 이상</strong>)</li>
+        <li><strong>정기 리밸런싱:</strong> ${annualBullet}</li>
+        <li><strong>실행 방법:</strong> ${methodBullet}</li>
+      `;
+    }
 
     if (state.driftChart) {
       state.driftChart.destroy();
@@ -672,7 +730,6 @@
     const allDrifts = itemDatasets.flatMap((d) => d.data);
     const absMax = Math.max(th + 1, ...allDrifts.map((v) => Math.abs(v)));
     const yLimit = Math.ceil(absMax);
-
     const driftEvents = rows.map((r) => (r.eventType && r.eventType !== 'start' ? r : null));
 
     state.driftChart = new Chart(canvas, {
@@ -702,18 +759,9 @@
             },
           },
           zoom: {
-            limits: {
-              y: { minRange: 2 },
-            },
-            pan: {
-              enabled: true,
-              mode: 'xy',
-            },
-            zoom: {
-              wheel: { enabled: true, speed: 0.1 },
-              pinch: { enabled: true },
-              mode: 'xy',
-            },
+            limits: { y: { minRange: 2 } },
+            pan: { enabled: true, mode: 'xy' },
+            zoom: { wheel: { enabled: true, speed: 0.1 }, pinch: { enabled: true }, mode: 'xy' },
           },
           tooltip: {
             backgroundColor: colors.tooltipBg,
@@ -748,11 +796,7 @@
         scales: {
           x: {
             grid: { display: false },
-            ticks: {
-              color: colors.tick,
-              maxTicksLimit: 6,
-              font: { family: 'Pretendard', size: 10 },
-            },
+            ticks: { color: colors.tick, maxTicksLimit: 6, font: { family: 'Pretendard', size: 10 } },
           },
           y: {
             min: -yLimit,
@@ -783,8 +827,9 @@
     });
   }
 
-  function renderTickers(data) {
-    const order = ['367380', '458730', '411060', '459580'];
+  function renderTickers(data, tracker) {
+    const order = tracker.tickerCodes || Object.keys(data.etfPrices);
+    if (!el('tickerGrid')) return;
     el('tickerGrid').innerHTML = order
       .map((code) => {
         const item = data.etfPrices[code];
@@ -804,16 +849,35 @@
   }
 
   function renderAll() {
-    if (!state.data) return;
-    renderHeader(state.data);
-    renderKpis(state.data);
-    renderMainChart(state.data);
-    renderPortfolioDetail(state.data);
-    renderDriftMonitor(state.data);
-    renderTickers(state.data);
+    const tracker = getTracker();
+    if (!state.data || !tracker) return;
+    renderHeader(state.data, tracker);
+    renderKpis(tracker);
+    renderMainChart(tracker);
+    renderPortfolioDetail(tracker);
+    renderDriftMonitor(tracker);
+    renderTickers(state.data, tracker);
   }
 
   function bindControls() {
+    document.querySelectorAll('[data-tracker]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.tracker;
+        if (!next || next === state.activeTracker) return;
+        state.activeTracker = next;
+        history.replaceState(null, '', `#${next}`);
+        renderAll();
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      const next = resolveInitialTracker();
+      if (next !== state.activeTracker) {
+        state.activeTracker = next;
+        renderAll();
+      }
+    });
+
     el('themeToggleBtn')?.addEventListener('click', () => {
       applyTheme(state.theme === 'dark' ? 'light' : 'dark');
       renderAll();
@@ -836,6 +900,7 @@
 
   async function init() {
     applyTheme(state.theme);
+    syncTabButtons();
     bindControls();
 
     try {
@@ -847,8 +912,10 @@
       renderAll();
     } catch (err) {
       const banner = el('errorBanner');
-      banner.classList.remove('hidden');
-      banner.textContent = `데이터 파일을 불러오지 못했습니다 (${err.message}). 로컬에서 여는 경우 간단한 HTTP 서버를 사용하거나 GitHub Pages 배포 후 접속해 주세요.`;
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.textContent = `데이터 파일을 불러오지 못했습니다 (${err.message}). 로컬에서 여는 경우 간단한 HTTP 서버를 사용하거나 GitHub Pages 배포 후 접속해 주세요.`;
+      }
     }
   }
 

@@ -12,9 +12,6 @@ const DASHBOARD_PATH = path.join(DATA_DIR, 'dashboard.json');
 const LIVE_STATE_PATH = path.join(DATA_DIR, 'live_state.json');
 
 const OFFLINE_MODE = process.argv.includes('--offline');
-const PORTFOLIO_CODES = ['367380', '458730', '411060'];
-const BENCHMARK_CODES = ['459580'];
-const ALL_CODES = [...PORTFOLIO_CODES, ...BENCHMARK_CODES];
 
 function round(value, digits = 2) {
   const factor = 10 ** digits;
@@ -167,61 +164,65 @@ function generateTradingDays(endDateStr, count = 10) {
   return dates.reverse();
 }
 
-function buildOfflineSeedSeries(config) {
-  const anchorDate = /^\d{4}-\d{2}-\d{2}$/.test(config.meta.anchorDate || '')
-    ? config.meta.anchorDate
-    : '2026-12-24';
-  const count = 10;
-  const dates = generateTradingDays(anchorDate, count);
-  const targets = {
-    '367380': config.etfs['367380'].seedPrice,
-    '458730': config.etfs['458730'].seedPrice,
-    '411060': config.etfs['411060'].seedPrice,
-    '459580': config.benchmarks.cdRate.seedPrice,
+function buildOfflineSeedSeries(allCodes, config) {
+  const baseDates = generateTradingDays('2026-12-24', 10);
+  const stepFactors = [0.991, 0.993, 0.9945, 0.996, 0.9965, 0.997, 0.998, 0.9988, 0.9994, 1.0];
+
+  const dec24Ref = {
+    '367380': { open: 28207, close: 28335 },
+    '458730': { open: 14681, close: 14710 },
+    '411060': { open: 21843, close: 21920 },
+    '459580': { open: 1057894, close: 1058000 },
+    '477080': { open: 108450, close: 108465 },
   };
-  const openFactors = {
-    '367380': 0.9955,
-    '458730': 0.998,
-    '411060': 0.9965,
-    '459580': 0.9999,
-  };
-  const dec28Sample = {
+  const dec28Ref = {
     '367380': { open: 28329, close: 28255 },
     '458730': { open: 14785, close: 14820 },
     '411060': { open: 21900, close: 21670 },
     '459580': { open: 1058100, close: 1058200 },
+    '477080': { open: 108480, close: 108495 },
   };
-  const stepFactors = [0.991, 0.993, 0.9945, 0.996, 0.9965, 0.997, 0.998, 0.9988, 0.9994, 1.0];
+  const dec29Ref = {
+    '367380': { open: 28290, close: 28310 },
+    '458730': { open: 14825, close: 14835 },
+    '411060': { open: 21600, close: 21450 },
+    '459580': { open: 1058220, close: 1058250 },
+    '477080': { open: 108500, close: 108510 },
+  };
+  const dec30Ref = {
+    '367380': { open: 28330, close: 28395 },
+    '458730': { open: 14840, close: 14850 },
+    '411060': { open: 21365, close: 21420 },
+    '459580': { open: 1058280, close: 1058300 },
+    '477080': { open: 108525, close: 108535 },
+  };
 
   const seriesMap = {};
-  for (const code of ALL_CODES) {
-    const target = targets[code];
-    const openFactor = openFactors[code] || 1.0;
-    const rows = dates.map((date, idx) => {
-      const close = idx === count - 1 ? target : round(target * stepFactors[idx], 0);
-      const open = idx === count - 1 ? round(target * openFactor, 0) : close;
+  for (const code of allCodes) {
+    const ref24 = dec24Ref[code] || { open: config.etfs[code].seedPrice, close: config.etfs[code].seedPrice };
+    const rows = baseDates.map((date, idx) => {
+      const close = idx === baseDates.length - 1 ? ref24.close : round(ref24.close * stepFactors[idx], 0);
+      const open = idx === baseDates.length - 1 ? ref24.open : close;
       return { date, open, close };
     });
-    rows.push({
-      date: '2026-12-28',
-      open: dec28Sample[code].open,
-      close: dec28Sample[code].close,
-    });
+    rows.push({ date: '2026-12-28', ...dec28Ref[code] });
+    rows.push({ date: '2026-12-29', ...dec29Ref[code] });
+    rows.push({ date: '2026-12-30', ...dec30Ref[code] });
     seriesMap[code] = rows;
   }
   return seriesMap;
 }
 
-function alignPriceTable(seriesMap) {
+function alignPriceTable(allCodes, seriesMap) {
   const dateSet = new Set();
-  for (const code of ALL_CODES) {
+  for (const code of allCodes) {
     for (const row of seriesMap[code] || []) {
       dateSet.add(row.date);
     }
   }
   const allDates = [...dateSet].sort((a, b) => a.localeCompare(b));
   const lookup = {};
-  for (const code of ALL_CODES) {
+  for (const code of allCodes) {
     lookup[code] = new Map((seriesMap[code] || []).map((r) => [r.date, r]));
   }
 
@@ -231,7 +232,7 @@ function alignPriceTable(seriesMap) {
     const prices = {};
     const opens = {};
     let complete = true;
-    for (const code of ALL_CODES) {
+    for (const code of allCodes) {
       const item = lookup[code].get(date);
       if (item && Number.isFinite(item.close) && item.close > 0) {
         lastKnownClose[code] = item.close;
@@ -264,19 +265,19 @@ function snapToTradingDayOnOrBefore(alignedRows, targetDate) {
   return matched || alignedRows[0].date;
 }
 
-function resolveAnchorDate(config, prevState, alignedRows) {
+function resolveAnchorDate(trackerCfg, prevAnchor, alignedRows) {
   const latestDate = alignedRows[alignedRows.length - 1].date;
-  const configuredDate = config.meta.anchorDate;
+  const configuredDate = trackerCfg.anchorDate;
 
   if (configuredDate && /^\d{4}-\d{2}-\d{2}$/.test(configuredDate) && configuredDate <= latestDate) {
     return snapToTradingDayOnOrBefore(alignedRows, configuredDate);
   }
 
-  if (prevState?.dataMode === 'live' && prevState?.anchorDate && prevState.anchorDate <= latestDate) {
-    return snapToTradingDayOnOrBefore(alignedRows, prevState.anchorDate);
+  if (prevAnchor && prevAnchor <= latestDate) {
+    return snapToTradingDayOnOrBefore(alignedRows, prevAnchor);
   }
 
-  const md = /^\d{2}-\d{2}$/.test(config.meta.anchorMonthDay || '') ? config.meta.anchorMonthDay : '12-24';
+  const md = /^\d{2}-\d{2}$/.test(trackerCfg.anchorMonthDay || '') ? trackerCfg.anchorMonthDay : '12-24';
   const latestYear = Number(latestDate.slice(0, 4));
   let candidate = `${latestYear}-${md}`;
   if (candidate > latestDate) {
@@ -296,12 +297,12 @@ function cloneHoldings(holdings) {
   return copy;
 }
 
-function initializeHoldingsForAnchor(portfolioCfg, anchorPrices) {
-  const principal = Number(portfolioCfg.initialVirtualPrincipal || 10000000);
-  if (portfolioCfg.initialWeights && typeof portfolioCfg.initialWeights === 'object') {
+function initializeHoldingsForAnchor(trackerCfg, portfolioCodes, anchorPrices) {
+  const principal = Number(trackerCfg.initialVirtualPrincipal || 10000000);
+  if (trackerCfg.initialWeights && typeof trackerCfg.initialWeights === 'object') {
     const holdings = {};
-    for (const code of PORTFOLIO_CODES) {
-      const weight = Number(portfolioCfg.initialWeights[code] || 0);
+    for (const code of portfolioCodes) {
+      const weight = Number(trackerCfg.initialWeights[code] || 0);
       const price = anchorPrices[code];
       holdings[code] = {
         virtualShares: price > 0 ? (principal * weight) / price : 0,
@@ -310,22 +311,22 @@ function initializeHoldingsForAnchor(portfolioCfg, anchorPrices) {
     }
     return holdings;
   }
-  return cloneHoldings(portfolioCfg.holdings);
+  return cloneHoldings(trackerCfg.holdings);
 }
 
-function computeHoldingsValue(holdings, prices) {
+function computeHoldingsValue(holdings, portfolioCodes, prices) {
   let total = 0;
-  for (const [code, h] of Object.entries(holdings)) {
-    total += h.virtualShares * prices[code];
+  for (const code of portfolioCodes) {
+    total += (holdings[code]?.virtualShares || 0) * prices[code];
   }
   return total;
 }
 
-function computeWeightDrifts(holdings, prices, targetWeights) {
-  const totalValue = computeHoldingsValue(holdings, prices);
+function computeWeightDrifts(holdings, portfolioCodes, prices, targetWeights) {
+  const totalValue = computeHoldingsValue(holdings, portfolioCodes, prices);
   const weights = {};
   const drifts = {};
-  for (const code of PORTFOLIO_CODES) {
+  for (const code of portfolioCodes) {
     const value = (holdings[code]?.virtualShares || 0) * prices[code];
     const weightPct = totalValue > 0 ? (value / totalValue) * 100 : 0;
     const targetPct = Number(targetWeights[code] || 0) * 100;
@@ -353,10 +354,11 @@ function buyByAllocation(holdings, amount, allocation, prices) {
   }
 }
 
-function rebalanceHoldings(holdings, targetWeights, prices) {
-  const totalValue = computeHoldingsValue(holdings, prices);
+function rebalanceHoldings(holdings, portfolioCodes, targetWeights, prices) {
+  const totalValue = computeHoldingsValue(holdings, portfolioCodes, prices);
   if (totalValue <= 0) return;
-  for (const [code, weight] of Object.entries(targetWeights)) {
+  for (const code of portfolioCodes) {
+    const weight = Number(targetWeights[code] || 0);
     const targetValue = totalValue * weight;
     const price = prices[code];
     if (!price || price <= 0) continue;
@@ -438,26 +440,30 @@ function computeRiskMetrics(values, principals, dates, dailyFactors = null) {
   };
 }
 
-function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, startEventLabel = '연금저축 투자 시작') {
+function simulateLiveTracker(trackerCfg, rows, anchorDate) {
+  const portfolioCodes = trackerCfg.portfolioCodes;
+  const targetWeights = trackerCfg.targetWeights;
+  const nasCode = trackerCfg.benchmarks.nasdaq100.code;
+  const cdCode = trackerCfg.benchmarks.cdRate.code;
+  const neededCodes = [...new Set([...portfolioCodes, nasCode, cdCode])];
+
   let startIdx = rows.findIndex((r) => r.date >= anchorDate);
   if (startIdx < 0) startIdx = rows.length - 1;
   const trackingRows = rows.slice(startIdx);
 
-  // Entry baseline uses 12.24 morning open (시가), falling back to close if unavailable
+  // Entry baseline uses anchor date morning open (시가), falling back to close if unavailable
   const entryPrices = {};
-  for (const code of ALL_CODES) {
+  for (const code of neededCodes) {
     const openVal = trackingRows[0].opens?.[code];
     entryPrices[code] = Number.isFinite(openVal) && openVal > 0 ? openVal : trackingRows[0].prices[code];
   }
 
-  const holdings = initializeHoldingsForAnchor(portfolioCfg, entryPrices);
-  const initialPrincipal = Number(portfolioCfg.initialVirtualPrincipal || 10000000);
-  const anchorValue = computeHoldingsValue(holdings, entryPrices);
-  const nasdaqPrice0 = entryPrices['367380'];
-  const cdPrice0 = entryPrices['459580'];
+  const holdings = initializeHoldingsForAnchor(trackerCfg, portfolioCodes, entryPrices);
+  const initialPrincipal = Number(trackerCfg.initialVirtualPrincipal || 10000000);
+  const anchorValue = computeHoldingsValue(holdings, portfolioCodes, entryPrices);
 
-  let nasdaqShares = anchorValue / nasdaqPrice0;
-  let cdShares = anchorValue / cdPrice0;
+  let nasdaqShares = anchorValue / entryPrices[nasCode];
+  let cdShares = anchorValue / entryPrices[cdCode];
 
   let principal = initialPrincipal;
   let twrFactor = 1.0;
@@ -469,14 +475,14 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
   const cdDailyFactors = [];
 
   const txByDate = new Map();
-  for (const tx of portfolioCfg.transactions || []) {
+  for (const tx of trackerCfg.transactions || []) {
     if (!tx?.date) continue;
     const list = txByDate.get(tx.date) || [];
     list.push(tx);
     txByDate.set(tx.date, list);
   }
 
-  const initialAlloc = computeWeightDrifts(holdings, entryPrices, targetWeights);
+  const initialAlloc = computeWeightDrifts(holdings, portfolioCodes, entryPrices, targetWeights);
   const appliedEvents = [];
   const series = [
     {
@@ -494,7 +500,7 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
       weights: initialAlloc.weights,
       drifts: initialAlloc.drifts,
       eventType: 'start',
-      eventLabel: startEventLabel,
+      eventLabel: trackerCfg.startEventLabel || '투자 시작',
       eventAmount: 0,
     },
   ];
@@ -513,7 +519,7 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
           const alloc = tx.allocation || targetWeights;
           if (tx.priceBasis === 'open') {
             const txBuyPrices = {};
-            for (const code of PORTFOLIO_CODES) {
+            for (const code of portfolioCodes) {
               const execP = tx.executionPrices?.[code];
               const openP = row.opens?.[code];
               txBuyPrices[code] =
@@ -524,25 +530,25 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
                     : row.prices[code];
             }
             const nasBuyP =
-              Number.isFinite(tx.executionPrices?.['367380']) && tx.executionPrices['367380'] > 0
-                ? tx.executionPrices['367380']
-                : Number.isFinite(row.opens?.['367380']) && row.opens['367380'] > 0
-                  ? row.opens['367380']
-                  : row.prices['367380'];
+              Number.isFinite(tx.executionPrices?.[nasCode]) && tx.executionPrices[nasCode] > 0
+                ? tx.executionPrices[nasCode]
+                : Number.isFinite(row.opens?.[nasCode]) && row.opens[nasCode] > 0
+                  ? row.opens[nasCode]
+                  : row.prices[nasCode];
             const cdBuyP =
-              Number.isFinite(tx.executionPrices?.['459580']) && tx.executionPrices['459580'] > 0
-                ? tx.executionPrices['459580']
-                : Number.isFinite(row.opens?.['459580']) && row.opens['459580'] > 0
-                  ? row.opens['459580']
-                  : row.prices['459580'];
+              Number.isFinite(tx.executionPrices?.[cdCode]) && tx.executionPrices[cdCode] > 0
+                ? tx.executionPrices[cdCode]
+                : Number.isFinite(row.opens?.[cdCode]) && row.opens[cdCode] > 0
+                  ? row.opens[cdCode]
+                  : row.prices[cdCode];
             buyByAllocation(holdings, amt, alloc, txBuyPrices);
             nasdaqShares += amt / nasBuyP;
             cdShares += amt / cdBuyP;
             morningCashFlow += amt;
           } else {
             buyByAllocation(holdings, amt, alloc, row.prices);
-            nasdaqShares += amt / row.prices['367380'];
-            cdShares += amt / row.prices['459580'];
+            nasdaqShares += amt / row.prices[nasCode];
+            cdShares += amt / row.prices[cdCode];
             eodCashFlow += amt;
           }
           principal += amt;
@@ -557,7 +563,7 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
         }
       } else if (tx.type === 'rebalance') {
         const alloc = tx.allocation || targetWeights;
-        rebalanceHoldings(holdings, alloc, row.prices);
+        rebalanceHoldings(holdings, portfolioCodes, alloc, row.prices);
         const ev = {
           date: row.date,
           type: 'rebalance',
@@ -569,10 +575,10 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
       }
     }
 
-    const value = computeHoldingsValue(holdings, row.prices);
-    const nasdaqValue = nasdaqShares * row.prices['367380'];
-    const cdValue = cdShares * row.prices['459580'];
-    const alloc = computeWeightDrifts(holdings, row.prices, targetWeights);
+    const value = computeHoldingsValue(holdings, portfolioCodes, row.prices);
+    const nasdaqValue = nasdaqShares * row.prices[nasCode];
+    const cdValue = cdShares * row.prices[cdCode];
+    const alloc = computeWeightDrifts(holdings, portfolioCodes, row.prices, targetWeights);
 
     const denom = prevValue + morningCashFlow;
     const dailyFactor = denom > 0 ? (value - eodCashFlow) / denom : 1;
@@ -655,18 +661,19 @@ function simulateLivePortfolio(portfolioCfg, targetWeights, rows, anchorDate, st
   };
 }
 
-function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices, weightDriftAlertPct = 5.0) {
+function buildHoldingsSnapshot(config, trackerCfg, holdings, latestPrices, prevPrices, weightDriftAlertPct = 5.0) {
   const rows = [];
   let totalCost = 0;
   let totalValue = 0;
 
-  for (const code of PORTFOLIO_CODES) {
+  for (const code of trackerCfg.portfolioCodes) {
     const etf = config.etfs[code];
     const h = holdings[code] || { virtualShares: 0, avgCost: 0 };
     const price = latestPrices[code];
     const prevPrice = prevPrices?.[code] || price;
     const cost = h.virtualShares * h.avgCost;
     const value = h.virtualShares * price;
+    const targetWeight = Number(trackerCfg.targetWeights[code] || 0);
     totalCost += cost;
     totalValue += value;
     rows.push({
@@ -681,7 +688,7 @@ function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices, weigh
       virtualCost: round(cost, 0),
       virtualValue: round(value, 0),
       returnPct: cost > 0 ? round(((value - cost) / cost) * 100, 2) : 0,
-      targetWeightPct: round(etf.targetWeight * 100, 1),
+      targetWeightPct: round(targetWeight * 100, 1),
     });
   }
 
@@ -702,94 +709,14 @@ function buildHoldingsSnapshot(config, holdings, latestPrices, prevPrices, weigh
   };
 }
 
-async function main() {
-  const config = await readJsonSafe(CONFIG_PATH);
-  if (!config) {
-    throw new Error(`Missing config file: ${CONFIG_PATH}`);
-  }
+function buildTrackerPayload(config, trackerCfg, alignedRows, latestRow, prevRow, prevAnchor) {
+  const rule = trackerCfg.rebalanceRule || {};
+  const weightDriftAlertPct = Number(rule.weightDriftAlertPct ?? 5.0);
+  const annualRebalanceMonth = Number(rule.annualRebalanceMonth ?? 12);
+  const anchorDate = resolveAnchorDate(trackerCfg, prevAnchor, alignedRows);
 
-  const portfolioCfg = config.portfolio || config.accounts?.stock1;
-  if (!portfolioCfg) {
-    throw new Error('Missing portfolio configuration in data/config.json');
-  }
-
-  const prevState = await readJsonSafe(LIVE_STATE_PATH, null);
-  const targetWeights = Object.fromEntries(
-    PORTFOLIO_CODES.map((code) => [code, config.etfs[code].targetWeight])
-  );
-  const basePrincipal = Number(config.meta.baseVirtualPrincipal || 10000000);
-  const weightDriftAlertPct = Number(config.rebalanceRule?.weightDriftAlertPct ?? 5.0);
-  const annualRebalanceMonth = Number(config.rebalanceRule?.annualRebalanceMonth ?? 12);
-
-  let dataMode = 'seed_preview';
-  let sourceByCode = {};
-  let seriesMap = null;
-
-  if (!OFFLINE_MODE) {
-    console.log('Fetching KRX ETF prices...');
-    const fetched = {};
-    let allOk = true;
-    for (const code of ALL_CODES) {
-      const result = await fetchSeriesWithFallback(code);
-      if (!result) {
-        allOk = false;
-        break;
-      }
-      fetched[code] = result.rows;
-      sourceByCode[code] = result.source;
-      console.log(`  - ${code}: ${result.rows.length} rows via ${result.source} (latest ${result.rows[result.rows.length - 1].date})`);
-    }
-    if (allOk) {
-      seriesMap = fetched;
-      dataMode = 'live';
-    } else {
-      console.warn('[warn] Falling back to offline seed preview due to missing live series.');
-    }
-  } else {
-    console.log('Running in --offline mode (seed preview).');
-  }
-
-  if (!seriesMap) {
-    seriesMap = buildOfflineSeedSeries(config);
-    dataMode = 'seed_preview';
-    for (const code of ALL_CODES) {
-      sourceByCode[code] = 'seed';
-    }
-  }
-
-  const alignedRows = alignPriceTable(seriesMap);
-  if (alignedRows.length < 2) {
-    throw new Error('Not enough aligned trading days to build dashboard.');
-  }
-
-  const latestRow = alignedRows[alignedRows.length - 1];
-  const prevRow = alignedRows[alignedRows.length - 2];
-  const anchorDate = resolveAnchorDate(config, prevState, alignedRows);
-
-  if (dataMode === 'live') {
-    await fs.writeFile(
-      LIVE_STATE_PATH,
-      JSON.stringify(
-        {
-          dataMode: 'live',
-          anchorDate,
-          lastUpdatedDate: latestRow.date,
-        },
-        null,
-        2
-      ) + '\n',
-      'utf8'
-    );
-  }
-
-  const live = simulateLivePortfolio(
-    portfolioCfg,
-    targetWeights,
-    alignedRows,
-    anchorDate,
-    config.meta.startEventLabel || '연금저축 투자 시작'
-  );
-  const snapshot = buildHoldingsSnapshot(config, live.holdings, latestRow.prices, prevRow.prices, weightDriftAlertPct);
+  const live = simulateLiveTracker(trackerCfg, alignedRows, anchorDate);
+  const snapshot = buildHoldingsSnapshot(config, trackerCfg, live.holdings, latestRow.prices, prevRow.prices, weightDriftAlertPct);
   const lastPoint = live.series[live.series.length - 1];
 
   const maxDriftItem = snapshot.items.reduce((max, item) =>
@@ -814,6 +741,8 @@ async function main() {
   const driftMonitor = {
     thresholdPct: weightDriftAlertPct,
     annualRebalanceMonth,
+    annualRuleText: rule.annualRuleText || null,
+    methodRuleText: rule.methodRuleText || null,
     status: rebalanceStatus,
     items: snapshot.items.map((item) => ({
       code: item.code,
@@ -835,9 +764,136 @@ async function main() {
     })),
   };
 
+  return {
+    anchorDate,
+    payload: {
+      id: trackerCfg.id,
+      tabLabel: trackerCfg.tabLabel,
+      title: trackerCfg.title,
+      badgeText: trackerCfg.badgeText,
+      kpiLabel: trackerCfg.kpiLabel,
+      kpiTag: trackerCfg.kpiTag,
+      cardTag: trackerCfg.cardTag,
+      cardSubtitle: trackerCfg.cardSubtitle,
+      targetSummary: trackerCfg.targetSummary,
+      anchorDate,
+      livePointCount: live.tradingDayCount,
+      benchmarks: trackerCfg.benchmarks,
+      tickerCodes: trackerCfg.tickerCodes,
+      portfolio: {
+        label: trackerCfg.title,
+        subtitle: trackerCfg.cardSubtitle,
+        virtualPrincipal: round(live.principal, 0),
+        virtualValue: snapshot.totalValue,
+        virtualProfit: round(snapshot.totalValue - live.principal, 0),
+        simpleReturnPct: round(((snapshot.totalValue - live.principal) / live.principal) * 100, 2),
+        twrPct: lastPoint.twrPct,
+        dailyChangePct: lastPoint.dailyChangePct,
+        weightDriftAlertPct,
+        rebalanceStatus,
+        holdings: snapshot.items,
+        appliedEvents: live.appliedEvents.slice(-6).reverse(),
+      },
+      liveSeries: live.series,
+      liveMetrics: live.metrics,
+      driftMonitor,
+    },
+  };
+}
+
+async function main() {
+  const config = await readJsonSafe(CONFIG_PATH);
+  if (!config?.trackers || !config?.etfs) {
+    throw new Error(`Invalid config file: ${CONFIG_PATH}`);
+  }
+
+  const allCodes = Object.keys(config.etfs);
+  const trackerIds = Object.keys(config.trackers);
+  const prevState = await readJsonSafe(LIVE_STATE_PATH, null);
+  const basePrincipal = Number(config.meta.baseVirtualPrincipal || 10000000);
+
+  let dataMode = 'seed_preview';
+  let sourceByCode = {};
+  let seriesMap = null;
+
+  if (!OFFLINE_MODE) {
+    console.log('Fetching KRX ETF prices...');
+    const fetched = {};
+    let allOk = true;
+    for (const code of allCodes) {
+      const result = await fetchSeriesWithFallback(code);
+      if (!result) {
+        allOk = false;
+        break;
+      }
+      fetched[code] = result.rows;
+      sourceByCode[code] = result.source;
+      console.log(`  - ${code}: ${result.rows.length} rows via ${result.source} (latest ${result.rows[result.rows.length - 1].date})`);
+    }
+    if (allOk) {
+      seriesMap = fetched;
+      dataMode = 'live';
+    } else {
+      console.warn('[warn] Falling back to offline seed preview due to missing live series.');
+    }
+  } else {
+    console.log('Running in --offline mode (seed preview).');
+  }
+
+  if (!seriesMap) {
+    seriesMap = buildOfflineSeedSeries(allCodes, config);
+    dataMode = 'seed_preview';
+    for (const code of allCodes) {
+      sourceByCode[code] = 'seed';
+    }
+  }
+
+  const alignedRows = alignPriceTable(allCodes, seriesMap);
+  if (alignedRows.length < 2) {
+    throw new Error('Not enough aligned trading days to build dashboard.');
+  }
+
+  const latestRow = alignedRows[alignedRows.length - 1];
+  const prevRow = alignedRows[alignedRows.length - 2];
+
+  const prevAnchors = prevState?.dataMode === 'live'
+    ? prevState.anchors || (prevState.anchorDate ? { pension: prevState.anchorDate } : {})
+    : {};
+
+  const trackers = {};
+  const nextAnchors = {};
+  for (const id of trackerIds) {
+    const { anchorDate, payload } = buildTrackerPayload(
+      config,
+      config.trackers[id],
+      alignedRows,
+      latestRow,
+      prevRow,
+      prevAnchors[id]
+    );
+    trackers[id] = payload;
+    nextAnchors[id] = anchorDate;
+  }
+
+  if (dataMode === 'live') {
+    await fs.writeFile(
+      LIVE_STATE_PATH,
+      JSON.stringify(
+        {
+          dataMode: 'live',
+          anchors: nextAnchors,
+          lastUpdatedDate: latestRow.date,
+        },
+        null,
+        2
+      ) + '\n',
+      'utf8'
+    );
+  }
+
   const etfPrices = {};
-  for (const code of ALL_CODES) {
-    const info = config.etfs[code] || config.benchmarks.cdRate;
+  for (const code of allCodes) {
+    const info = config.etfs[code];
     const latestPrice = latestRow.prices[code];
     const prevPrice = prevRow.prices[code];
     etfPrices[code] = {
@@ -857,37 +913,22 @@ async function main() {
       baseVirtualPrincipal: basePrincipal,
       updatedAtKst: formatKstTimestamp(),
       latestTradingDate: latestRow.date,
-      anchorDate,
       dataMode,
-      livePointCount: live.tradingDayCount,
       sources: sourceByCode,
     },
     etfPrices,
-    benchmarks: config.benchmarks,
-    portfolio: {
-      label: portfolioCfg.label,
-      subtitle: portfolioCfg.subtitle,
-      virtualPrincipal: round(live.principal, 0),
-      virtualValue: snapshot.totalValue,
-      virtualProfit: round(snapshot.totalValue - live.principal, 0),
-      simpleReturnPct: round(((snapshot.totalValue - live.principal) / live.principal) * 100, 2),
-      twrPct: lastPoint.twrPct,
-      dailyChangePct: lastPoint.dailyChangePct,
-      weightDriftAlertPct,
-      rebalanceStatus,
-      holdings: snapshot.items,
-      appliedEvents: live.appliedEvents.slice(-6).reverse(),
-    },
-    liveSeries: live.series,
-    liveMetrics: live.metrics,
-    driftMonitor,
+    trackers,
   };
 
   await fs.writeFile(DASHBOARD_PATH, JSON.stringify(dashboard, null, 2) + '\n', 'utf8');
   console.log(`Generated ${DASHBOARD_PATH}`);
-  console.log(`  mode=${dataMode}, latest=${latestRow.date}, anchor=${anchorDate}, days=${live.tradingDayCount}, points=${live.series.length}`);
-  console.log(`  portfolio: value=${dashboard.portfolio.virtualValue.toLocaleString()} (${dashboard.portfolio.simpleReturnPct}%)`);
-  console.log(`  drift: max=${rebalanceStatus.maxDriftName} ${rebalanceStatus.maxDriftPct}%p, needsRebalance=${rebalanceStatus.needsRebalance}`);
+  console.log(`  mode=${dataMode}, latest=${latestRow.date}`);
+  for (const id of trackerIds) {
+    const t = trackers[id];
+    console.log(
+      `  [${id}] anchor=${t.anchorDate}, days=${t.livePointCount}, points=${t.liveSeries.length}, value=${t.portfolio.virtualValue.toLocaleString()} (${t.portfolio.simpleReturnPct}%), maxDrift=${t.portfolio.rebalanceStatus.maxDriftName} ${t.portfolio.rebalanceStatus.maxDriftPct}%p`
+    );
+  }
 }
 
 main().catch((err) => {
